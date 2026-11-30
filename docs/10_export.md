@@ -132,7 +132,50 @@ protected function exportFormats(): array
 
 If instead you build the menu by hand (a custom controller, outside
 `AbstractGridController`), filter the `formats` array passed in `options.integration.export`
-yourself with the same criterion.
+yourself with the same criterion. `GridExportResponder::formats()`, described below, applies it
+for you.
+
+### Exporting a grid built outside a grid controller
+
+A grid you build at runtime — with `GridviewBuilderFactory` in your own controller, say, over a
+`GridDataSourceInterface` — has no inherited `/export` action. Inject `GridExportResponder` and
+let it answer the request. It does what `AbstractGridController::export()` does: it reads
+`?format=` (CSV when absent), returns a 404 for a format outside the allow-list, narrows and orders
+the columns to the page's `cols=`, and returns the exporter's download.
+
+```php
+use Fedale\GridviewBundle\Export\GridExportResponder;
+
+#[Route('/reports/{report}/export', name: 'report_export', methods: ['GET'])]
+public function export(string $report, Request $request, GridExportResponder $exports): Response
+{
+    $grid = $this->reportGrids->create($report);   // your own Gridview factory
+
+    return $exports->respond($request, $grid, filename: $report, formats: ['csv', 'xlsx']);
+}
+```
+
+`formats` is the same allow-list as `export.formats` (omit it, or pass `null`, to offer every
+exporter); `followsUi: false` ignores `cols=` and always exports the full configured set.
+
+Build the menu from the same list so the menu and the action can't disagree:
+
+```php
+$formats = array_map(
+    static fn($exporter) => ['key' => $exporter->getKey(), 'label' => $exporter->getLabel()],
+    $exports->formats(['csv', 'xlsx']),
+);
+// → options.integration.export: ['url' => …, 'formats' => $formats, 'followsUi' => true]
+```
+
+When the offered formats aren't an allow-list of keys — computed per user, for instance — pick the
+exporter yourself and hand it over:
+
+```php
+$exporter = $exports->pick($request, $this->formatsFor($this->getUser()));   // 404 if not offered
+
+return $exports->export($exporter, $request, $grid, 'invoices');
+```
 
 ## Saved searches & selections
 

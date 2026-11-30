@@ -7,6 +7,7 @@ use Fedale\GridviewBundle\Contract\SearchModelInterface;
 use Fedale\GridviewBundle\Doctrine\EntityIdentifier;
 use Fedale\GridviewBundle\Export\ExporterInterface;
 use Fedale\GridviewBundle\Export\GridExporterRegistry;
+use Fedale\GridviewBundle\Export\GridExportResponder;
 use Fedale\GridviewBundle\Grid\Gridview;
 use Fedale\GridviewBundle\Grid\GridviewBuilderFactory;
 use Fedale\GridviewBundle\Grid\GridviewConfigRegistry;
@@ -140,27 +141,16 @@ abstract class AbstractGridController extends AbstractController
     #[Route('/export', name: 'export', methods: ['GET'])]
     public function export(Request $request): Response
     {
-        $format = (string) $request->query->get('format', 'csv');
+        // Pick among exportFormats(), not the raw `export.formats` keys, so an
+        // override of that method (a per-user menu) also gates the action.
+        $exporter = $this->exportResponder()->pick($request, $this->exportFormats());
 
-        // Honour the per-grid allow-list (`exportFormats`): a format hidden from
-        // the menu must not be reachable by hand-crafting ?format=<key> either.
-        $exporter = null;
-        foreach ($this->exportFormats() as $candidate) {
-            if ($candidate->getKey() === $format) {
-                $exporter = $candidate;
-                break;
-            }
-        }
-        if ($exporter === null) {
-            throw $this->createNotFoundException();
-        }
-
-        $gridview = $this->buildGridview();
-
-        return $exporter->export(
-            $gridview->getExportRows(),
-            $gridview->getExportColumns($this->reportedColumns($request)),
-            ['filename' => $this->config('export.filename') ?? $this->config('id')],
+        return $this->exportResponder()->export(
+            $exporter,
+            $request,
+            $this->buildGridview(),
+            $this->config('export.filename') ?? $this->config('id'),
+            (bool) $this->config('export.followsUi'),
         );
     }
 
@@ -179,40 +169,8 @@ abstract class AbstractGridController extends AbstractController
     }
 
     /**
-     * The ordered column keys the page reported for this export, or null when the
-     * request carries none — an export link built by hand, or a grid with
-     * `export.followsUi` off, then exports the full configured set.
-     *
-     * Unknown keys are harmless: {@see Gridview::getExportColumns()} matches them
-     * against the grid's own columns and ignores the rest.
-     *
-     * @return list<string>|null
-     */
-    private function reportedColumns(Request $request): ?array
-    {
-        if (!$this->config('export.followsUi')) {
-            return null;
-        }
-
-        // Read through all() so an array-shaped `cols` cannot blow up the request.
-        $cols = $request->query->all()['cols'] ?? null;
-        if (!\is_string($cols) || trim($cols) === '') {
-            return null;
-        }
-
-        $keys = array_values(array_filter(
-            array_map('trim', explode(',', $cols)),
-            static fn(string $key) => $key !== '',
-        ));
-
-        // All separators and no keys says nothing about the grid; treat it as the
-        // absent parameter rather than as "export no columns".
-        return $keys === [] ? null : $keys;
-    }
-
-    /**
      * Exporters offered by this grid, in order. Defaults to every registered
-     * exporter; when the `exportFormats` config is a non-empty array of keys it
+     * exporter; when the `export.formats` config is a non-empty array of keys it
      * becomes an allow-list that also fixes the menu order. Unknown keys are
      * silently skipped. Override for fully dynamic (e.g. per-user) menus.
      *
@@ -220,21 +178,10 @@ abstract class AbstractGridController extends AbstractController
      */
     protected function exportFormats(): array
     {
-        $all = $this->exporters()->all();
         $allow = $this->config('export.formats');
 
-        if (!\is_array($allow) || $allow === []) {
-            return array_values($all);
-        }
-
-        $picked = [];
-        foreach ($allow as $key) {
-            if (isset($all[$key])) {
-                $picked[] = $all[$key];
-            }
-        }
-
-        return $picked;
+        // Anything but a list of keys means "no allow-list", as it always has.
+        return $this->exportResponder()->formats(is_array($allow) ? array_values($allow) : null);
     }
 
     protected function buildGridview(): Gridview
@@ -430,6 +377,11 @@ abstract class AbstractGridController extends AbstractController
         return $this->container->get(GridExporterRegistry::class);
     }
 
+    protected function exportResponder(): GridExportResponder
+    {
+        return $this->container->get(GridExportResponder::class);
+    }
+
     protected function searchModel(): SearchModelInterface
     {
         return $this->container->get(SearchModelInterface::class);
@@ -480,6 +432,7 @@ abstract class AbstractGridController extends AbstractController
         return array_merge(parent::getSubscribedServices(), [
             GridviewBuilderFactory::class,
             GridExporterRegistry::class,
+            GridExportResponder::class,
             SearchModelInterface::class,
             EntityManagerInterface::class,
             GridviewConfigRegistry::class,

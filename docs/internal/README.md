@@ -12,21 +12,14 @@ remove it. Git history keeps it.
 
 ### JSON Schema for the YAML configuration
 
-Phase 3 of [`IDE-DISCOVERABILITY-plan.md`](IDE-DISCOVERABILITY-plan.md). The grid presets in
+Phase 3 of [`IDE-DISCOVERABILITY-plan.md`](IDE-DISCOVERABILITY-plan.md). The JSON Schema of the
+grid options already exists at runtime (`GridOptionsSchema::toJsonSchema()`, printed by
+`gridview:capabilities optionsSchema`), but nothing hands it to an editor: the presets in
 `config/packages/gridview.yaml` (`defaults` and `gridviews.<id>`, see
-[`docs/11_configuration.md`](../11_configuration.md)) get no completion or validation in an
-editor. Ship `resources/schema/gridview.schema.json`, document the `yaml-language-server` header,
-and add a parity test so the schema's type names track the `ColumnType`, `FilterType` and
-`ControlType` enums.
-
-### An export helper for data-source grids
-
-Item 5 of [`METADATA-DRIVEN-feedback.md`](METADATA-DRIVEN-feedback.md), optional. A host that
-builds grids at runtime (no `AbstractGridController`) hand-writes its export action: the format
-check, the `cols=` parsing and the `getExportColumns()` call, all mirroring
-`AbstractGridController::export()`. A public helper, such as `Gridview::export(Request,
-GridExporterRegistry)` or a `GridExportResponder` service, would remove that copy from every such
-host.
+[`docs/11_configuration.md`](../11_configuration.md)) get no completion or validation. What's left
+is a schema of that file's shape built around the options schema, a way to write it to disk (a
+shipped file, or a command for the application's own registries), and the
+`yaml-language-server` header in the guide.
 
 ### Composite column types (deferred)
 
@@ -55,7 +48,7 @@ builder.
 | File | Status | Why it's kept |
 |---|---|---|
 | [`IDE-DISCOVERABILITY-plan.md`](IDE-DISCOVERABILITY-plan.md) | Phases 1, 2 and 4 done; phase 3 open | Plan for the open phase |
-| [`METADATA-DRIVEN-feedback.md`](METADATA-DRIVEN-feedback.md) | Items 1–4 and 6 fixed; 5 open | Plan for the open item and the consumer-side context |
+| [`METADATA-DRIVEN-feedback.md`](METADATA-DRIVEN-feedback.md) | All items done | The consumer-side context of the 1.3 fixes |
 | [`DATA-SOURCE-CONTRACT-proposal.md`](DATA-SOURCE-CONTRACT-proposal.md) | Implemented in 1.3 | Why the bundle pulls data while the calendar bundle has it pushed |
 | [`DATA-SOURCE-CONTRACT-plan.md`](DATA-SOURCE-CONTRACT-plan.md) | Implemented in 1.3 | Deviations from the plan, with their reasons |
 

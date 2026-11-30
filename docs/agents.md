@@ -73,6 +73,7 @@ its form control, its export behaviour, its per-context visibility. One declarat
 | Multi-field or alias-based ordering | `dataConfig.sort.map` (one sort key → several ORDER BY fields) | [03_sorting-pagination.md](03_sorting-pagination.md#sorting) |
 | CSV / Excel / PDF download | `exportable` columns + the `{export}` token; auto-wired in CRUD controllers | [10_export.md](10_export.md#export) |
 | The export to match the columns on screen | nothing — it already does; `export.followsUi: false` opts out | [10_export.md](10_export.md#the-file-matches-the-screen) |
+| An export action for a grid built at runtime (no grid controller) | the `GridExportResponder` service: `respond($request, $grid, $filename, $formats)` | [10_export.md](10_export.md#exporting-a-grid-built-outside-a-grid-controller) |
 | Cards or a list instead of a table | `display.renderer` (`table` / `card` / `list`) + `{viewSwitcher}` | [05_layout.md](05_layout.md#choosing-the-data-renderer) |
 | A column in some views only (a teaser in cards, dates only in the table) | `->onlyInViews('card')` / `->hideInViews('card', 'list')` | [02_columns.md](02_columns.md#per-view-visibility-onlyinviews--hideinviews) |
 | One column in the grid, several fields in the form (a full name, an address) | `VirtualColumn::new('fullName')->from(['firstName', 'lastName'])` | [02_columns.md](02_columns.md#virtual-columns--one-to-read-several-to-write) |

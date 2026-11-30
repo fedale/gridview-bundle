@@ -1,6 +1,6 @@
 # Feedback from the first data-source consumer (metadata-driven)
 
-Status: **1–4 and 6 fixed**; 5 deferred. Found on 2026-10-18 while integrating 1.3.x-dev (`GridDataSourceInterface`) into
+Status: **1–4 and 6 fixed**; 5 done as `GridExportResponder`. Found on 2026-10-18 while integrating 1.3.x-dev (`GridDataSourceInterface`) into
 `../metadata-driven` (runtime grids at `/o/{object}`, built with `GridviewBuilderFactory`, fed by a
 DBAL `GridDataSourceInterface`). Every item has a workaround on the consumer side, quoted below so
 the fix can be checked against it. Follow `CLAUDE.md` for style and verification.
@@ -258,3 +258,7 @@ fetch, a reconnect adds no fetch and no second search box, and the search still 
   `getExportColumns()`), mirroring `AbstractGridController::export()`. A small public helper
   (e.g. `Gridview::export(Request, GridExporterRegistry)` or a `GridExportResponder` service) would
   spare every data-source host that copy. Optional.
+
+**Done** as the `GridExportResponder` service (`respond()`, plus `formats()`, `pick()` and
+`export()` for hosts with their own format list); `AbstractGridController::export()` goes through
+it. See "Exporting a grid built outside a grid controller" in `docs/10_export.md`.

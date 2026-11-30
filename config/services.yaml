@@ -116,6 +116,12 @@ services:
             - !tagged_iterator fedale_gridview.exporter
     Fedale\GridviewBundle\Export\GridExporterRegistry: '@fedale_gridview.exporter_registry'
 
+    fedale_gridview.export_responder:
+        class: Fedale\GridviewBundle\Export\GridExportResponder
+        arguments:
+            - '@fedale_gridview.exporter_registry'
+    Fedale\GridviewBundle\Export\GridExportResponder: '@fedale_gridview.export_responder'
+
     # ⚠ The kernel.reset tag is load-bearing, not hygiene. This service holds the
     # Symfony Form the grid binds to the request, and a Form is single-use. Under
     # a runtime that keeps the container alive across requests (FrankenPHP worker
