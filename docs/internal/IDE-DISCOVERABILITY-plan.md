@@ -1,5 +1,10 @@
 # IDE discoverability for the array column API — plan
 
+Status: **phases 1, 2 and 4 implemented** (the `ColumnType`, `FilterType` and `ControlType` enums;
+the `ColumnSpec` shape in `ColumnFactory`, imported by the three `setColumns()` entry points; the
+fluent builders in `src/Column/Config/`). **Phase 3, the JSON Schema, is open.** The sections
+below describe the state when the plan was written; the line anchors may have drifted.
+
 ## Problem
 
 Columns (and their options) are authored as string-keyed arrays:
