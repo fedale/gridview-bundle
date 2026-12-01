@@ -604,6 +604,7 @@ The picker's own input shows both, "From – To" (just "From" with `mode: 'singl
 |--------|------|---------|-------------|
 | `mode` | `string` | `'range'` | `'single'` or `'range'` |
 | `locale` | `string` | the page's `<html lang>` | flatpickr locale code (`'it'`, `'de'`, …); English needs nothing |
+| `firstDayOfWeek` | `int` | the locale's | The first column of the calendar: `0` Sunday, `1` Monday … `6` Saturday; kept when the locale module arrives |
 | `altFormat` | `string` | `'d/m/Y'` | Display format shown to the user |
 | `dateFormat` | `string` | `'Y-m-d'` | Value format sent to the server (keep ISO) |
 | `minDate` | `string` | none | Earliest selectable date (e.g. `'2020-01-01'` or `'today'`) |
