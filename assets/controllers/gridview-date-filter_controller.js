@@ -51,6 +51,10 @@ export default class extends Controller {
         );
         const code   = localeCode(opts.locale);
         delete opts.locale;
+        // The first day of the week (0 Sunday … 6 Saturday), over the locale's own: kept apart,
+        // since swapping the locale in would reset it.
+        const firstDay = Number.isInteger(opts.firstDayOfWeek) ? opts.firstDayOfWeek : null;
+        delete opts.firstDayOfWeek;
         const mode   = opts.mode;
 
         // minDate/maxDate arrive as ISO (Y-m-d) from the server, but flatpickr's
@@ -100,6 +104,7 @@ export default class extends Controller {
             altInput:   false,                     // display input is the only visible one
             dateFormat: opts.altFormat ?? 'd/m/Y', // user-facing format
             onChange: (dates) => this._onDateChange(dates, mode),
+            ...(firstDay !== null ? { locale: { firstDayOfWeek: firstDay } } : {}),
         });
 
         // The picker works in English at once; the locale is swapped in when
@@ -108,7 +113,7 @@ export default class extends Controller {
             const fp = this._fp;
             loadLocale(code).then((locale) => {
                 if (locale && this._fp === fp) {
-                    fp.set('locale', locale);
+                    fp.set('locale', firstDay !== null ? { ...locale, firstDayOfWeek: firstDay } : locale);
                 }
             });
         }
