@@ -94,6 +94,7 @@ its form control, its export behaviour, its per-context visibility. One declarat
 | A grid built at runtime (no controller) as a scope of the UI settings modal | a `GridDescriptorProviderInterface` service | [18_ui-settings.md](18_ui-settings.md#grids-built-at-runtime) |
 | To scaffold a CRUD controller | `php bin/console make:gridview:crud --fluent` | [08_crud.md](08_crud.md#scaffolding-a-controller-with-makegridviewcrud) |
 | An error instead of an option that is silently ignored (unknown key, wrong type, unknown renderer, theme or layout token) | `strict_options` — on by default in dev and test | [11_configuration.md](11_configuration.md#strict-options) |
+| Completion and validation of `config/packages/gridview.yaml` in the editor | the shipped JSON Schema `resources/schema/gridview.schema.json` (a `yaml-language-server` header), or `gridview:config-schema --output=…` | [11_configuration.md](11_configuration.md#editor-completion-and-validation) |
 | A relation filter with choices or an AJAX source | `->filterRelation(choices: …)` / `->filterRelation(ajaxUrl: …)` | [04_filtering.md](04_filtering.md#relation) |
 | To generate grid configuration from code or a tool (types, formats, tokens, options JSON Schema; checking the result) | `GridCapabilities`, `gridview:capabilities`, `GridOptionsValidator` | [14_extending.md](14_extending.md#describing-and-validating-grid-configuration) |
 

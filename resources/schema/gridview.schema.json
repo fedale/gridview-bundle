@@ -1,0 +1,1538 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "fedale/gridview-bundle configuration",
+    "description": "config/packages/gridview.yaml: bundle-wide grid defaults, per-grid presets, themes and client-side i18n.",
+    "type": [
+        "object",
+        "null"
+    ],
+    "properties": {
+        "fedale_gridview": {
+            "$ref": "#/$defs/fedale_gridview"
+        }
+    },
+    "patternProperties": {
+        "^when@": {
+            "type": "object",
+            "properties": {
+                "fedale_gridview": {
+                    "$ref": "#/$defs/fedale_gridview"
+                }
+            }
+        }
+    },
+    "$defs": {
+        "fedale_gridview": {
+            "type": [
+                "object",
+                "array"
+            ],
+            "properties": {
+                "template": {
+                    "type": [
+                        "string",
+                        "number",
+                        "boolean",
+                        "null"
+                    ],
+                    "default": "fedale"
+                },
+                "theme": {
+                    "type": [
+                        "string",
+                        "number",
+                        "boolean",
+                        "null"
+                    ],
+                    "default": "default"
+                },
+                "strict_options": {
+                    "anyOf": [
+                        {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        {
+                            "$ref": "#/$defs/parameter"
+                        }
+                    ],
+                    "default": null
+                },
+                "themes": {
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": [
+                                    "object",
+                                    "array"
+                                ],
+                                "properties": {
+                                    "extends": {
+                                        "type": [
+                                            "string",
+                                            "number",
+                                            "boolean",
+                                            "null"
+                                        ],
+                                        "default": null
+                                    },
+                                    "classes": {
+                                        "anyOf": [
+                                            {
+                                                "type": [
+                                                    "array",
+                                                    "object"
+                                                ],
+                                                "items": {
+                                                    "type": [
+                                                        "string",
+                                                        "number",
+                                                        "boolean",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "additionalProperties": {
+                                                    "type": [
+                                                        "string",
+                                                        "number",
+                                                        "boolean",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/parameter"
+                                            }
+                                        ]
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "maxItems": 0
+                            }
+                        },
+                        {
+                            "$ref": "#/$defs/parameter"
+                        }
+                    ],
+                    "description": "Custom framework themes (class key => CSS classes), declared by the host app."
+                },
+                "i18n": {
+                    "type": [
+                        "object",
+                        "array"
+                    ],
+                    "properties": {
+                        "locales": {
+                            "anyOf": [
+                                {
+                                    "type": [
+                                        "array",
+                                        "object"
+                                    ],
+                                    "items": {
+                                        "type": [
+                                            "string",
+                                            "number",
+                                            "boolean",
+                                            "null"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": [
+                                            "string",
+                                            "number",
+                                            "boolean",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                {
+                                    "$ref": "#/$defs/parameter"
+                                }
+                            ],
+                            "default": [
+                                "en"
+                            ]
+                        },
+                        "default": {
+                            "type": [
+                                "string",
+                                "number",
+                                "boolean",
+                                "null"
+                            ],
+                            "default": "en"
+                        },
+                        "client_domain": {
+                            "type": [
+                                "string",
+                                "number",
+                                "boolean",
+                                "null"
+                            ],
+                            "default": "Gridview"
+                        },
+                        "external_event": {
+                            "type": [
+                                "string",
+                                "number",
+                                "boolean",
+                                "null"
+                            ],
+                            "default": "gridview:set-locale"
+                        },
+                        "external_event_key": {
+                            "type": [
+                                "string",
+                                "number",
+                                "boolean",
+                                "null"
+                            ],
+                            "default": "locale"
+                        },
+                        "observe_html_lang": {
+                            "anyOf": [
+                                {
+                                    "type": "boolean"
+                                },
+                                {
+                                    "$ref": "#/$defs/parameter"
+                                }
+                            ],
+                            "default": true
+                        },
+                        "lang_switcher": {
+                            "anyOf": [
+                                {
+                                    "type": "boolean"
+                                },
+                                {
+                                    "$ref": "#/$defs/parameter"
+                                }
+                            ],
+                            "default": false
+                        },
+                        "persist_external": {
+                            "anyOf": [
+                                {
+                                    "type": "boolean"
+                                },
+                                {
+                                    "$ref": "#/$defs/parameter"
+                                }
+                            ],
+                            "default": true
+                        },
+                        "cookie_name": {
+                            "type": [
+                                "string",
+                                "number",
+                                "boolean",
+                                "null"
+                            ],
+                            "default": "gv_locale"
+                        }
+                    },
+                    "additionalProperties": false,
+                    "maxItems": 0,
+                    "description": "Instant client-side translation of the grid chrome and column labels."
+                },
+                "defaults": {
+                    "type": [
+                        "object",
+                        "array"
+                    ],
+                    "properties": {
+                        "dataProvider": {
+                            "type": [
+                                "string",
+                                "number",
+                                "boolean",
+                                "null"
+                            ],
+                            "default": null
+                        },
+                        "display": {
+                            "type": [
+                                "object",
+                                "array"
+                            ],
+                            "properties": {
+                                "caption": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "default": null
+                                },
+                                "title": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "description": "Heading rendered by the {heading} token.",
+                                    "default": null
+                                },
+                                "renderer": {
+                                    "type": [
+                                        "object",
+                                        "array"
+                                    ],
+                                    "properties": {
+                                        "default": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The active renderer (table, list, card, …).",
+                                            "default": "table"
+                                        },
+                                        "map": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "object",
+                                                    "additionalProperties": {},
+                                                    "description": "Renderers offered by {viewSwitcher}, keyed by name; each value is that renderer's option bag."
+                                                },
+                                                {
+                                                    "$ref": "#/$defs/parameter"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "additionalProperties": false,
+                                    "maxItems": 0
+                                },
+                                "emptyText": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "default": "No records found"
+                                },
+                                "showThead": {
+                                    "anyOf": [
+                                        {
+                                            "type": "boolean"
+                                        },
+                                        {
+                                            "$ref": "#/$defs/parameter"
+                                        }
+                                    ],
+                                    "default": true
+                                },
+                                "showTfoot": {
+                                    "anyOf": [
+                                        {
+                                            "type": "boolean"
+                                        },
+                                        {
+                                            "$ref": "#/$defs/parameter"
+                                        }
+                                    ],
+                                    "default": true
+                                },
+                                "addLabel": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "default": "Add"
+                                },
+                                "crudTemplate": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "description": "Full-page CRUD wrapper template.",
+                                    "default": null
+                                },
+                                "layout": {
+                                    "type": [
+                                        "object",
+                                        "array"
+                                    ],
+                                    "description": "Token-based layout. Built-in regions: shell, header, toolbar, dataview, footer, tfoot. Any other key declares a region whose value is a token string such as \"{globalSearch} {spacer} {export}\".",
+                                    "properties": {
+                                        "shell": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "default": null
+                                        },
+                                        "header": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "default": null
+                                        },
+                                        "toolbar": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "default": null
+                                        },
+                                        "dataview": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "default": null
+                                        },
+                                        "footer": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "default": null
+                                        },
+                                        "tfoot": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "default": null
+                                        },
+                                        "templates": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "string"
+                                                    },
+                                                    "description": "Template override per token or region (token => Twig template name)."
+                                                },
+                                                {
+                                                    "$ref": "#/$defs/parameter"
+                                                }
+                                            ]
+                                        },
+                                        "slots": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "string"
+                                                    },
+                                                    "description": "Inline Twig snippets, each usable as a {token} in any region."
+                                                },
+                                                {
+                                                    "$ref": "#/$defs/parameter"
+                                                }
+                                            ]
+                                        },
+                                        "attrs": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object",
+                                                                "additionalProperties": {}
+                                                            },
+                                                            {
+                                                                "$ref": "#/$defs/parameter"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "description": "HTML attributes per region (region => attribute map)."
+                                                },
+                                                {
+                                                    "$ref": "#/$defs/parameter"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "additionalProperties": false,
+                                    "maxItems": 0
+                                }
+                            },
+                            "additionalProperties": false,
+                            "maxItems": 0
+                        },
+                        "behavior": {
+                            "type": [
+                                "object",
+                                "array"
+                            ],
+                            "properties": {
+                                "useTurbo": {
+                                    "anyOf": [
+                                        {
+                                            "type": "boolean"
+                                        },
+                                        {
+                                            "$ref": "#/$defs/parameter"
+                                        }
+                                    ],
+                                    "default": true
+                                },
+                                "globalSearch": {
+                                    "anyOf": [
+                                        {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "Fields searched by the {globalSearch} box, as query paths (e.g. \"c.name\")."
+                                        },
+                                        {
+                                            "$ref": "#/$defs/parameter"
+                                        }
+                                    ]
+                                },
+                                "formName": {
+                                    "type": "string",
+                                    "default": "fedaleForm"
+                                },
+                                "maxQueryLength": {
+                                    "anyOf": [
+                                        {
+                                            "type": "integer"
+                                        },
+                                        {
+                                            "$ref": "#/$defs/parameter"
+                                        }
+                                    ],
+                                    "default": 4000
+                                },
+                                "crudMode": {
+                                    "anyOf": [
+                                        {
+                                            "type": "string",
+                                            "enum": [
+                                                "modal",
+                                                "page",
+                                                "custom"
+                                            ]
+                                        },
+                                        {
+                                            "$ref": "#/$defs/parameter"
+                                        }
+                                    ],
+                                    "default": "modal"
+                                },
+                                "formTheme": {
+                                    "anyOf": [
+                                        {
+                                            "anyOf": [
+                                                {
+                                                    "type": "string"
+                                                },
+                                                {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "boolean",
+                                                    "description": "false opts out to the application's global form themes."
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "null"
+                                        },
+                                        {
+                                            "$ref": "#/$defs/parameter"
+                                        }
+                                    ],
+                                    "default": null
+                                },
+                                "filterControls": {
+                                    "type": [
+                                        "object",
+                                        "array"
+                                    ],
+                                    "properties": {
+                                        "inHeader": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "boolean"
+                                                },
+                                                {
+                                                    "$ref": "#/$defs/parameter"
+                                                }
+                                            ],
+                                            "default": true
+                                        },
+                                        "inlineClear": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "boolean"
+                                                },
+                                                {
+                                                    "$ref": "#/$defs/parameter"
+                                                }
+                                            ],
+                                            "default": false
+                                        },
+                                        "clear": {
+                                            "default": null
+                                        },
+                                        "autoBar": {
+                                            "anyOf": [
+                                                {
+                                                    "type": [
+                                                        "boolean",
+                                                        "null"
+                                                    ]
+                                                },
+                                                {
+                                                    "$ref": "#/$defs/parameter"
+                                                }
+                                            ],
+                                            "default": null
+                                        },
+                                        "choiceControlsThreshold": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "integer"
+                                                },
+                                                {
+                                                    "$ref": "#/$defs/parameter"
+                                                }
+                                            ],
+                                            "default": 20
+                                        }
+                                    },
+                                    "additionalProperties": false,
+                                    "maxItems": 0
+                                },
+                                "pagination": {
+                                    "type": [
+                                        "object",
+                                        "array"
+                                    ],
+                                    "properties": {
+                                        "mode": {
+                                            "type": "string",
+                                            "description": "Paginator strategy (numeric, infinite, or a registered one).",
+                                            "default": "numeric"
+                                        },
+                                        "pageSelect": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "boolean"
+                                                },
+                                                {
+                                                    "$ref": "#/$defs/parameter"
+                                                }
+                                            ],
+                                            "default": true
+                                        },
+                                        "pageSelectThreshold": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "integer"
+                                                },
+                                                {
+                                                    "$ref": "#/$defs/parameter"
+                                                }
+                                            ],
+                                            "default": 10
+                                        },
+                                        "options": {
+                                            "description": "Strategy-specific extras."
+                                        }
+                                    },
+                                    "additionalProperties": false,
+                                    "maxItems": 0
+                                },
+                                "realtime": {
+                                    "type": [
+                                        "object",
+                                        "array"
+                                    ],
+                                    "properties": {
+                                        "enabled": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "boolean"
+                                                },
+                                                {
+                                                    "$ref": "#/$defs/parameter"
+                                                }
+                                            ],
+                                            "default": false
+                                        },
+                                        "topicPrefix": {
+                                            "type": "string",
+                                            "default": "gridview/"
+                                        }
+                                    },
+                                    "additionalProperties": false,
+                                    "maxItems": 0,
+                                    "description": "Real-time grid updates over Mercure (signal + auto-refresh)."
+                                },
+                                "reorderColumns": {
+                                    "anyOf": [
+                                        {
+                                            "type": "boolean"
+                                        },
+                                        {
+                                            "$ref": "#/$defs/parameter"
+                                        }
+                                    ],
+                                    "default": false
+                                },
+                                "responsive": {
+                                    "anyOf": [
+                                        {
+                                            "type": "boolean"
+                                        },
+                                        {
+                                            "$ref": "#/$defs/parameter"
+                                        }
+                                    ],
+                                    "default": false
+                                },
+                                "restriction": {
+                                    "anyOf": [
+                                        {
+                                            "type": "boolean"
+                                        },
+                                        {
+                                            "type": "string"
+                                        }
+                                    ],
+                                    "description": "Shows the {restrictionNotice} banner; a string replaces the default message.",
+                                    "default": false
+                                }
+                            },
+                            "additionalProperties": false,
+                            "maxItems": 0
+                        },
+                        "integration": {
+                            "type": [
+                                "object",
+                                "array"
+                            ],
+                            "properties": {
+                                "addRoute": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "default": null
+                                }
+                            },
+                            "additionalProperties": false,
+                            "maxItems": 0
+                        },
+                        "pagination": {
+                            "type": [
+                                "object",
+                                "array"
+                            ],
+                            "properties": {
+                                "defaultPageSize": {
+                                    "anyOf": [
+                                        {
+                                            "type": "integer"
+                                        },
+                                        {
+                                            "$ref": "#/$defs/parameter"
+                                        }
+                                    ],
+                                    "default": 20
+                                },
+                                "pageSizeOptions": {
+                                    "anyOf": [
+                                        {
+                                            "type": [
+                                                "array",
+                                                "object"
+                                            ],
+                                            "items": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "integer"
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/parameter"
+                                                    }
+                                                ]
+                                            },
+                                            "additionalProperties": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "integer"
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/parameter"
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        {
+                                            "$ref": "#/$defs/parameter"
+                                        }
+                                    ]
+                                },
+                                "maxPageSize": {
+                                    "anyOf": [
+                                        {
+                                            "type": "integer"
+                                        },
+                                        {
+                                            "$ref": "#/$defs/parameter"
+                                        }
+                                    ],
+                                    "default": 50
+                                }
+                            },
+                            "additionalProperties": false,
+                            "maxItems": 0
+                        },
+                        "attributes": {
+                            "type": [
+                                "object",
+                                "array"
+                            ],
+                            "properties": {
+                                "class": {
+                                    "type": [
+                                        "string",
+                                        "number",
+                                        "boolean",
+                                        "null"
+                                    ],
+                                    "default": null
+                                },
+                                "row": {
+                                    "anyOf": [
+                                        {
+                                            "type": [
+                                                "array",
+                                                "object"
+                                            ],
+                                            "items": {},
+                                            "additionalProperties": {}
+                                        },
+                                        {
+                                            "$ref": "#/$defs/parameter"
+                                        }
+                                    ]
+                                },
+                                "container": {
+                                    "anyOf": [
+                                        {
+                                            "type": [
+                                                "array",
+                                                "object"
+                                            ],
+                                            "items": {},
+                                            "additionalProperties": {}
+                                        },
+                                        {
+                                            "$ref": "#/$defs/parameter"
+                                        }
+                                    ]
+                                },
+                                "header": {
+                                    "anyOf": [
+                                        {
+                                            "type": [
+                                                "array",
+                                                "object"
+                                            ],
+                                            "items": {},
+                                            "additionalProperties": {}
+                                        },
+                                        {
+                                            "$ref": "#/$defs/parameter"
+                                        }
+                                    ]
+                                },
+                                "filter": {
+                                    "anyOf": [
+                                        {
+                                            "type": [
+                                                "array",
+                                                "object"
+                                            ],
+                                            "items": {},
+                                            "additionalProperties": {}
+                                        },
+                                        {
+                                            "$ref": "#/$defs/parameter"
+                                        }
+                                    ]
+                                }
+                            },
+                            "additionalProperties": false,
+                            "maxItems": 0
+                        },
+                        "detailview": {
+                            "type": [
+                                "object",
+                                "array"
+                            ],
+                            "properties": {
+                                "options": {
+                                    "anyOf": [
+                                        {
+                                            "type": [
+                                                "array",
+                                                "object"
+                                            ],
+                                            "items": {},
+                                            "additionalProperties": {}
+                                        },
+                                        {
+                                            "$ref": "#/$defs/parameter"
+                                        }
+                                    ]
+                                },
+                                "attributes": {
+                                    "anyOf": [
+                                        {
+                                            "type": [
+                                                "array",
+                                                "object"
+                                            ],
+                                            "items": {},
+                                            "additionalProperties": {}
+                                        },
+                                        {
+                                            "$ref": "#/$defs/parameter"
+                                        }
+                                    ]
+                                }
+                            },
+                            "additionalProperties": false,
+                            "maxItems": 0
+                        }
+                    },
+                    "additionalProperties": false,
+                    "maxItems": 0
+                },
+                "gridviews": {
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": [
+                                    "object",
+                                    "array"
+                                ],
+                                "properties": {
+                                    "dataProvider": {
+                                        "type": [
+                                            "string",
+                                            "number",
+                                            "boolean",
+                                            "null"
+                                        ]
+                                    },
+                                    "display": {
+                                        "type": [
+                                            "object",
+                                            "array"
+                                        ],
+                                        "properties": {
+                                            "caption": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "title": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "description": "Heading rendered by the {heading} token."
+                                            },
+                                            "renderer": {
+                                                "type": "string",
+                                                "description": "Shorthand for renderer.default."
+                                            },
+                                            "theme": {
+                                                "type": "string",
+                                                "description": "Framework theme for this grid (default, bootstrap5, tailwind, or a custom one)."
+                                            },
+                                            "emptyText": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "showThead": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "boolean"
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/parameter"
+                                                    }
+                                                ]
+                                            },
+                                            "showTfoot": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "boolean"
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/parameter"
+                                                    }
+                                                ]
+                                            },
+                                            "addLabel": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "crudTemplate": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "description": "Full-page CRUD wrapper template."
+                                            },
+                                            "layout": {
+                                                "type": [
+                                                    "object",
+                                                    "array"
+                                                ],
+                                                "description": "Token-based layout. Built-in regions: shell, header, toolbar, dataview, footer, tfoot. Any other key declares a region whose value is a token string such as \"{globalSearch} {spacer} {export}\".",
+                                                "properties": {
+                                                    "shell": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "header": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "toolbar": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "dataview": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "footer": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "tfoot": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "templates": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object",
+                                                                "additionalProperties": {
+                                                                    "type": "string"
+                                                                },
+                                                                "description": "Template override per token or region (token => Twig template name)."
+                                                            },
+                                                            {
+                                                                "$ref": "#/$defs/parameter"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "slots": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object",
+                                                                "additionalProperties": {
+                                                                    "type": "string"
+                                                                },
+                                                                "description": "Inline Twig snippets, each usable as a {token} in any region."
+                                                            },
+                                                            {
+                                                                "$ref": "#/$defs/parameter"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "attrs": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object",
+                                                                "additionalProperties": {
+                                                                    "anyOf": [
+                                                                        {
+                                                                            "type": "object",
+                                                                            "additionalProperties": {}
+                                                                        },
+                                                                        {
+                                                                            "$ref": "#/$defs/parameter"
+                                                                        }
+                                                                    ]
+                                                                },
+                                                                "description": "HTML attributes per region (region => attribute map)."
+                                                            },
+                                                            {
+                                                                "$ref": "#/$defs/parameter"
+                                                            }
+                                                        ]
+                                                    }
+                                                },
+                                                "additionalProperties": false,
+                                                "maxItems": 0
+                                            }
+                                        },
+                                        "additionalProperties": false,
+                                        "maxItems": 0
+                                    },
+                                    "behavior": {
+                                        "type": [
+                                            "object",
+                                            "array"
+                                        ],
+                                        "properties": {
+                                            "useTurbo": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "boolean"
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/parameter"
+                                                    }
+                                                ]
+                                            },
+                                            "globalSearch": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "Fields searched by the {globalSearch} box, as query paths (e.g. \"c.name\")."
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/parameter"
+                                                    }
+                                                ]
+                                            },
+                                            "formName": {
+                                                "type": "string"
+                                            },
+                                            "maxQueryLength": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "integer"
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/parameter"
+                                                    }
+                                                ]
+                                            },
+                                            "crudMode": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "modal",
+                                                            "page",
+                                                            "custom"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/parameter"
+                                                    }
+                                                ]
+                                            },
+                                            "filterControls": {
+                                                "type": [
+                                                    "object",
+                                                    "array"
+                                                ],
+                                                "properties": {
+                                                    "inHeader": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "boolean"
+                                                            },
+                                                            {
+                                                                "$ref": "#/$defs/parameter"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "inlineClear": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "boolean"
+                                                            },
+                                                            {
+                                                                "$ref": "#/$defs/parameter"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "clear": {},
+                                                    "autoBar": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": [
+                                                                    "boolean",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "$ref": "#/$defs/parameter"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "choiceControlsThreshold": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "integer"
+                                                            },
+                                                            {
+                                                                "$ref": "#/$defs/parameter"
+                                                            }
+                                                        ]
+                                                    }
+                                                },
+                                                "additionalProperties": false,
+                                                "maxItems": 0
+                                            },
+                                            "pagination": {
+                                                "type": [
+                                                    "object",
+                                                    "array"
+                                                ],
+                                                "properties": {
+                                                    "mode": {
+                                                        "type": "string",
+                                                        "description": "Paginator strategy (numeric, infinite, or a registered one)."
+                                                    },
+                                                    "pageSelect": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "boolean"
+                                                            },
+                                                            {
+                                                                "$ref": "#/$defs/parameter"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "pageSelectThreshold": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "integer"
+                                                            },
+                                                            {
+                                                                "$ref": "#/$defs/parameter"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "options": {
+                                                        "description": "Strategy-specific extras."
+                                                    }
+                                                },
+                                                "additionalProperties": false,
+                                                "maxItems": 0
+                                            },
+                                            "realtime": {
+                                                "type": [
+                                                    "object",
+                                                    "array"
+                                                ],
+                                                "properties": {
+                                                    "enabled": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "boolean"
+                                                            },
+                                                            {
+                                                                "$ref": "#/$defs/parameter"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "topicPrefix": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "additionalProperties": false,
+                                                "maxItems": 0
+                                            },
+                                            "reorderColumns": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "boolean"
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/parameter"
+                                                    }
+                                                ]
+                                            },
+                                            "responsive": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "boolean"
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/parameter"
+                                                    }
+                                                ]
+                                            },
+                                            "restriction": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "boolean"
+                                                    },
+                                                    {
+                                                        "type": "string"
+                                                    }
+                                                ],
+                                                "description": "Shows the {restrictionNotice} banner; a string replaces the default message."
+                                            }
+                                        },
+                                        "additionalProperties": false,
+                                        "maxItems": 0
+                                    },
+                                    "integration": {
+                                        "type": [
+                                            "object",
+                                            "array"
+                                        ],
+                                        "properties": {
+                                            "addRoute": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            }
+                                        },
+                                        "additionalProperties": false,
+                                        "maxItems": 0
+                                    },
+                                    "pagination": {
+                                        "type": [
+                                            "object",
+                                            "array"
+                                        ],
+                                        "properties": {
+                                            "defaultPageSize": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "integer"
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/parameter"
+                                                    }
+                                                ]
+                                            },
+                                            "pageSizeOptions": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": [
+                                                            "array",
+                                                            "object"
+                                                        ],
+                                                        "items": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "integer"
+                                                                },
+                                                                {
+                                                                    "$ref": "#/$defs/parameter"
+                                                                }
+                                                            ]
+                                                        },
+                                                        "additionalProperties": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "integer"
+                                                                },
+                                                                {
+                                                                    "$ref": "#/$defs/parameter"
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/parameter"
+                                                    }
+                                                ]
+                                            },
+                                            "maxPageSize": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "integer"
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/parameter"
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        "additionalProperties": false,
+                                        "maxItems": 0
+                                    },
+                                    "attributes": {
+                                        "type": [
+                                            "object",
+                                            "array"
+                                        ],
+                                        "properties": {
+                                            "class": {
+                                                "type": [
+                                                    "string",
+                                                    "number",
+                                                    "boolean",
+                                                    "null"
+                                                ],
+                                                "default": null
+                                            },
+                                            "row": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": [
+                                                            "array",
+                                                            "object"
+                                                        ],
+                                                        "items": {},
+                                                        "additionalProperties": {}
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/parameter"
+                                                    }
+                                                ]
+                                            },
+                                            "container": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": [
+                                                            "array",
+                                                            "object"
+                                                        ],
+                                                        "items": {},
+                                                        "additionalProperties": {}
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/parameter"
+                                                    }
+                                                ]
+                                            },
+                                            "header": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": [
+                                                            "array",
+                                                            "object"
+                                                        ],
+                                                        "items": {},
+                                                        "additionalProperties": {}
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/parameter"
+                                                    }
+                                                ]
+                                            },
+                                            "filter": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": [
+                                                            "array",
+                                                            "object"
+                                                        ],
+                                                        "items": {},
+                                                        "additionalProperties": {}
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/parameter"
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        "additionalProperties": false,
+                                        "maxItems": 0
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "maxItems": 0
+                            }
+                        },
+                        {
+                            "$ref": "#/$defs/parameter"
+                        }
+                    ]
+                },
+                "detailviews": {
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": [
+                                    "object",
+                                    "array"
+                                ],
+                                "properties": {
+                                    "options": {
+                                        "anyOf": [
+                                            {
+                                                "type": [
+                                                    "array",
+                                                    "object"
+                                                ],
+                                                "items": {},
+                                                "additionalProperties": {}
+                                            },
+                                            {
+                                                "$ref": "#/$defs/parameter"
+                                            }
+                                        ]
+                                    },
+                                    "attributes": {
+                                        "anyOf": [
+                                            {
+                                                "type": [
+                                                    "array",
+                                                    "object"
+                                                ],
+                                                "items": {},
+                                                "additionalProperties": {}
+                                            },
+                                            {
+                                                "$ref": "#/$defs/parameter"
+                                            }
+                                        ]
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "maxItems": 0
+                            }
+                        },
+                        {
+                            "$ref": "#/$defs/parameter"
+                        }
+                    ]
+                }
+            },
+            "additionalProperties": false,
+            "maxItems": 0
+        },
+        "parameter": {
+            "type": "string",
+            "pattern": "^%[^%\\s]+%$"
+        }
+    }
+}
