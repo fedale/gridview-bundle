@@ -133,10 +133,12 @@ class FedaleGridviewBundle extends AbstractBundle
             $containerBuilder->setAlias('fedale_gridview.strict_options_validator', 'fedale_gridview.options_validator');
         }
 
-        // gridview:capabilities needs symfony/console, which the bundle does not require.
+        // The gridview:* commands need symfony/console, which the bundle does not require.
         if (class_exists(\Symfony\Component\Console\Command\Command::class)) {
             $containerBuilder->register(\Fedale\GridviewBundle\Command\CapabilitiesCommand::class, \Fedale\GridviewBundle\Command\CapabilitiesCommand::class)
                 ->setArgument('$capabilities', new Reference('fedale_gridview.capabilities'))
+                ->addTag('console.command');
+            $containerBuilder->register(\Fedale\GridviewBundle\Command\ConfigSchemaCommand::class, \Fedale\GridviewBundle\Command\ConfigSchemaCommand::class)
                 ->addTag('console.command');
         }
 

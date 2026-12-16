@@ -233,6 +233,44 @@ The check is also available without strict mode, as the `GridOptionsValidator` s
 that builds options before it hands them to a grid. See
 [Describing and validating grid configuration](14_extending.md#describing-and-validating-grid-configuration).
 
+## Editor completion and validation
+
+The bundle ships a JSON Schema of this file, so your editor can complete the keys, show what each
+one does on hover, and underline a misspelt key or a wrong value while you type. Strict options catch
+the same mistakes at runtime; the schema catches them before you reload the page.
+
+In VS Code (with the Red Hat YAML extension) and any other editor that runs the YAML language
+server, add this line at the top of `config/packages/gridview.yaml`. The path is relative to the
+file:
+
+```yaml
+# yaml-language-server: $schema=../../vendor/fedale/gridview-bundle/resources/schema/gridview.schema.json
+fedale_gridview:
+  defaults:
+    behavior:
+      crudMode: modal
+```
+
+In PhpStorm, map the schema to the file instead: open **Settings | Languages & Frameworks | Schemas
+and DTDs | JSON Schema Mappings**, add the schema file from the path above, and map it to
+`config/packages/gridview.yaml`.
+
+The schema is built from the bundle's configuration tree, so it accepts what the kernel accepts:
+`when@dev:` blocks, an empty file, and a `%parameter%` or `%env(...)%` in place of a list, a boolean
+or a number. It doesn't depend on what your application registers, which is why a theme, a renderer
+or a paginator name is checked by strict options and not by the schema.
+
+If you'd rather keep a copy in your own repository than point at `vendor/`, write one with the
+console command, and run it again after you upgrade the bundle:
+
+```bash
+php bin/console gridview:config-schema --output=config/schema/gridview.schema.json
+```
+
+```yaml
+# yaml-language-server: $schema=../schema/gridview.schema.json
+```
+
 ---
 
 [← Previous: Export & Saved Searches](10_export.md) · [Documentation index](index.md) · [Next: JavaScript Controllers →](12_javascript.md)

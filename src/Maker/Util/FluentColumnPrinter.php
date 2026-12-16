@@ -55,6 +55,9 @@ final class FluentColumnPrinter
         'timezone' => 'TimezoneColumn',
         'tel' => 'TelColumn',
         'hidden' => 'HiddenColumn',
+        'fullName' => 'FullNameColumn',
+        'address' => 'AddressColumn',
+        'phone' => 'PhoneColumn',
     ];
 
     /** Simple filter type => shared sugar method (only for `['type' => X]` with no extra keys). */
