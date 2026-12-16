@@ -5,8 +5,7 @@ namespace Fedale\GridviewBundle\Column\Type;
 use Fedale\GridviewBundle\Contract\ColumnInterface;
 
 /**
- * Monetary amount — a number with a currency symbol/code. Scalar field in this
- * app (no composite amount+code). Options: `currency` (ISO code, default EUR),
+ * Monetary amount — a number with a currency symbol/code. Options: `currency` (ISO code, default EUR),
  * `decimals` (default 2), `locale`. Uses ext-intl (`\NumberFormatter::CURRENCY`,
  * fully locale-aware) when available; otherwise falls back to
  * {@see NumberType}'s locale-aware number formatting plus a trailing symbol from
@@ -17,9 +16,15 @@ use Fedale\GridviewBundle\Contract\ColumnInterface;
  * EasyAdmin's `MoneyField`/`CurrencyField`): this type edits an **amount**, its
  * write-side twin is the `money` control. The ISO currency **code** itself is a
  * separate {@see CurrencyType}.
+ *
+ * When each row carries its own currency, map it in `format.fields`
+ * (`['currency' => 'currencyCode']`): the amount stays the column's attribute,
+ * and `options.currency` becomes the fallback for a row whose code is empty.
+ * See {@see CompositeValueTrait}.
  */
 class MoneyType extends NumberType
 {
+    use CompositeValueTrait;
     private const SYMBOLS = ['EUR' => '€', 'USD' => '$', 'GBP' => '£', 'CHF' => 'CHF', 'JPY' => '¥'];
 
     public function getName(): string
@@ -32,6 +37,16 @@ class MoneyType extends NumberType
         return 'number';
     }
 
+    public function getCompositeParts(): array
+    {
+        return ['amount', 'currency'];
+    }
+
+    protected function primaryPart(): ?string
+    {
+        return 'amount';
+    }
+
     public function getDefaultOptions(): array
     {
         return ['currency' => 'EUR', 'decimals' => 2];
@@ -39,6 +54,14 @@ class MoneyType extends NumberType
 
     public function format(mixed $value, array $options, ColumnInterface $column): mixed
     {
+        if (\is_array($value)) {
+            $rowCurrency = $this->partText($value, 'currency');
+            if ($rowCurrency !== '') {
+                $options['currency'] = strtoupper($rowCurrency);
+            }
+            $value = $value['amount'] ?? null;
+        }
+
         if ($value === null || $value === '') {
             return '';
         }

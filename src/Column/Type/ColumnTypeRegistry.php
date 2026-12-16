@@ -81,6 +81,9 @@ class ColumnTypeRegistry
             new TimezoneType(),
             new TelType(),
             new HiddenType(),
+            new FullNameType(),
+            new AddressType(),
+            new PhoneType(),
         ]);
     }
 

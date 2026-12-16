@@ -17,6 +17,16 @@ class MoneyColumn extends AbstractColumnConfig
         return $this->format(['currency' => $currency]);
     }
 
+    /**
+     * Reads each row's currency from this field (dot paths allowed) instead of
+     * using one currency for the whole column; currency() becomes the fallback
+     * for a row whose code is empty.
+     */
+    public function currencyField(string $path): static
+    {
+        return $this->format(['fields' => ['currency' => $path]]);
+    }
+
     public function decimals(int $decimals): static
     {
         return $this->format(['decimals' => $decimals]);

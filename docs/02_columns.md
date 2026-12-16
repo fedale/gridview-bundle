@@ -76,7 +76,10 @@ remove capability.
 
 | Builder | Extra methods |
 |---------|---------------|
-| `MoneyColumn` | `currency(string)`, `decimals(int)` |
+| `MoneyColumn` | `currency(string)`, `decimals(int)`, `currencyField(string)` — see [Composite types](#composite-types--one-value-from-several-fields) |
+| `FullNameColumn` | `fields(first:, last:, middle:)`, `lastFirst()` |
+| `AddressColumn` | `fields(street1:, street2:, city:, state:, postalCode:, country:)`, `lines(array)`, `multiline(bool)`, `separator(string)` |
+| `PhoneColumn` | `fields(callingCode:, countryCode:, number:)` |
 | `NumberColumn`, `PercentColumn` | `decimals(int)` |
 | `DateColumn`, `DatetimeColumn`, `TimeColumn` | `pattern(string)` |
 | `BooleanColumn` | `labels(string $true, string $false)` |
@@ -398,7 +401,7 @@ $columns = [
 | `json` | Raw value | `text` |
 | `boolean` | `✓` / `✗` for truthy / falsy values | `boolean` |
 | `number` | Raw value | `number` |
-| `money` | Number formatted as a currency **amount** (see `format` options); write-side twin is the `money` control | `number` |
+| `money` | Number formatted as a currency **amount** (see `format` options), in one currency or each row's own; write-side twin is the `money` control | `number` |
 | `currency` | The ISO currency **code** itself (EUR, USD, …), optionally with its localized name (see `format` options); write-side twin is the `currency` control — distinct from `money`, mirroring Symfony's/EasyAdmin's own split | `text` |
 | `percent` | Number formatted as a percentage | `number` |
 | `rating` | Numeric rating | `number` |
@@ -420,6 +423,9 @@ $columns = [
 | `language` | ISO language code rendered with its localized name | `text` |
 | `locale` | Locale code rendered with its localized display name | `text` |
 | `timezone` | IANA timezone id with its current UTC offset (see `format` options) | `text` |
+| `fullName` | First, middle and last name in one cell (see [Composite types](#composite-types--one-value-from-several-fields)) | — (none) |
+| `address` | A postal address from its parts, on one line or several | — (none) |
+| `phone` | A `tel:` link from a number and its calling code | — (none) |
 | `hidden` | Raw value, passthrough — its purpose is auto-wiring the `hidden` control; combine with `visible: false` | — (none) |
 | `data` | Raw value (legacy alias of `text`) | `text` |
 
@@ -433,6 +439,121 @@ $columns = [
 
 > A `value` closure always wins over the data type's built-in rendering — set
 > `type: 'boolean'` for the ✓/✗ default, or supply your own `value` to override it.
+
+## Composite types — one value from several fields
+
+Some values are stored in parts: a name in first and last name, an address in
+street, city and postal code, a price in an amount and a currency code. The
+`fullName`, `address` and `phone` types put the parts back together in one cell,
+and `money` learns to read each row's currency.
+
+Map each part to the row field it comes from with `format.fields`. Dot notation
+reaches into a relation or an embedded object:
+
+```php
+use Fedale\GridviewBundle\Column\Config\AddressColumn;
+use Fedale\GridviewBundle\Column\Config\FullNameColumn;
+use Fedale\GridviewBundle\Column\Config\MoneyColumn;
+use Fedale\GridviewBundle\Column\Config\PhoneColumn;
+
+protected function buildColumns(): array
+{
+    return [
+        // "Ada Lovelace", or "Lovelace, Ada" with ->lastFirst()
+        FullNameColumn::new('name')->label('Name')
+            ->fields(first: 'firstName', last: 'lastName'),
+
+        // "Via Appia Nuova 12, 00183 Roma, Italy"
+        AddressColumn::new('address')->label('Address')
+            ->fields(street1: 'street', city: 'city', postalCode: 'zip', country: 'country.code'),
+
+        // <a href="tel:+442079460958">+44 20 7946 0958</a>
+        PhoneColumn::new('phone')->fields(callingCode: 'phonePrefix'),
+
+        // "$1,250.00" on a USD row, "€9.90" on a EUR row
+        MoneyColumn::new('price')->currencyField('currencyCode'),
+    ];
+}
+```
+
+The same columns as arrays:
+
+```php
+['attribute' => 'name', 'type' => 'fullName', 'format' => [
+    'fields' => ['first' => 'firstName', 'last' => 'lastName'],
+    'order'  => 'lastFirst',
+]],
+['attribute' => 'price', 'type' => 'money', 'format' => [
+    'currency' => 'EUR',                          // the fallback for a row with no code
+    'fields'   => ['currency' => 'currencyCode'],
+]],
+```
+
+| Type | Parts | Falls back to the attribute | Options |
+|------|-------|-----------------------------|---------|
+| `fullName` | `first`, `middle`, `last` | — | `order`: `firstLast` (default) or `lastFirst` |
+| `address` | `street1`, `street2`, `city`, `state`, `postalCode`, `country` | — | `lines`, `multiline`, `separator`, `countryName`, `locale` |
+| `phone` | `number`, `callingCode`, `countryCode` | `number` | `showCountry` |
+| `money` | `amount`, `currency` | `amount` | the usual `currency`, `decimals`, `locale` |
+
+The part in the third column is read from the column's attribute when `fields`
+doesn't map it, so a phone column on `phone` maps only its calling code, and a
+money column on `price` maps only its currency. A part name that the type doesn't
+know throws an exception listing the ones it does.
+
+**Without `fields`**, the parts are read by name from the attribute's own value
+when that value is an array: a Doctrine embeddable or a JSON field shaped like
+`{"first": "Ada", "last": "Lovelace"}` needs no mapping. When the attribute holds
+a plain string, it's shown as it is.
+
+**Parts that are empty are dropped**, so a missing middle name or second street
+line leaves no gap or dangling comma.
+
+### Address lines
+
+Address layouts differ by country, so `lines` is a list of templates, one per
+line, with a `{part}` token for each part. A line left empty once its parts are
+filled in is dropped. The default suits most of Europe:
+
+```php
+// default: ['{street1}', '{street2}', '{postalCode} {city}', '{state}', '{country}']
+
+// A US layout, one line per line of the cell
+AddressColumn::new('address')
+    ->fields(street1: 'street', city: 'city', state: 'state', postalCode: 'zip')
+    ->lines(['{street1}', '{city}, {state} {postalCode}'])
+    ->multiline(),
+```
+
+On a single line the lines are joined with `separator` (default `, `). A
+two-letter `country` is shown as its localized name when `symfony/intl` is
+installed; set `countryName: false` to keep the code.
+
+### Phone numbers
+
+`phone` writes the number in international form, `+44 20 7946 0958`, and links
+it to `tel:+442079460958`. A leading national zero is dropped after the calling
+code, except for Italy and San Marino, where it's part of the number
+(`+39 06 1234567`). A row with a country code but no calling code shows the
+number followed by the country, `0612345678 (FR)`, because mapping one code to
+the other needs a numbering-plan library; turn that off with `showCountry: false`.
+A number stored in one field, prefix included, is a plain `tel` column.
+
+### What composite types don't do
+
+They're display types. The parts live in separate fields, so:
+
+- **No control.** `control: true` would edit the attribute alone. To write the
+  parts in the CRUD form, use a [virtual column](#virtual-columns--one-to-read-several-to-write)
+  instead (it joins plain text, without the type's formatting), or declare the
+  parts as columns of their own that only appear in the form.
+- **No default filter.** Search the parts with `globalSearch`, or put a filter on
+  a column of the field you want to match.
+- **Sorting** works on the attribute when the attribute is a real field (a
+  `fullName` column on `lastName` sorts by surname). Otherwise, map the column's
+  key to the fields in `dataConfig()['sort']['map']`, as for a virtual column.
+- **No footer total** on a `money` column that maps its currency: an amount in
+  dollars and one in euros don't add up, so leave the sum off that column.
 
 ## Footer summaries
 

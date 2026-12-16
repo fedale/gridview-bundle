@@ -21,28 +21,6 @@ is a schema of that file's shape built around the options schema, a way to write
 shipped file, or a command for the application's own registries), and the
 `yaml-language-server` header in the guide.
 
-### Composite column types (deferred)
-
-Designed alongside the type system but not built, because no host has a real multi-field value
-yet. Today these are composed with a `value` closure, or shown as separate scalar columns
-(`tel`, `currency` on a scalar amount with `format.currency`).
-
-The design, should a host need it:
-
-- Being composite is a capability, not a branch of the type tree: a `CompositeValueTrait` reads
-  the sub-fields named in a `format.fields` map, so any type can opt in. An
-  `AbstractCompositeType` base sits next to the scalar types.
-- `FullNameType` composes first and last name.
-- `AddressType` composes street1, street2, city, state, country and postal code.
-- `PhoneType` composes number, country code and calling code, rendered as a `tel:` link.
-- `CurrencyType` could gain an amount + currency-code variant; today it extends `NumberType` on a
-  scalar field.
-- Editing composites needs dedicated controls; the CRUD form and inline edit are out of scope
-  until then.
-
-Like any new type, each one needs its registry entry, its `ColumnType` enum case and its fluent
-builder.
-
 ## Reference
 
 | File | Status | Why it's kept |

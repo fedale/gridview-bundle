@@ -44,6 +44,9 @@ enum ColumnType: string
     case Timezone = 'timezone';
     case Tel = 'tel';
     case Hidden = 'hidden';
+    case FullName = 'fullName';
+    case Address = 'address';
+    case Phone = 'phone';
 
     // Structural columns (not data types).
     case Action = 'action';
