@@ -428,10 +428,14 @@ services:
 
     # The per-grid scopes: the descriptors of every provider (the controllers
     # above, plus host providers for grids built at runtime), merged.
+    # ⚠ kernel.reset is load-bearing: a host's runtime grids can depend on the
+    # request (its tenant, its language). See GridRegistry::reset().
     fedale_gridview.ui_settings.grid_registry:
         class: Fedale\GridviewBundle\UiSettings\GridRegistry
         arguments:
             - !tagged_iterator { tag: fedale_gridview.grid_descriptor_provider }
+        tags:
+            - { name: kernel.reset, method: reset }
     Fedale\GridviewBundle\UiSettings\GridRegistry: '@fedale_gridview.ui_settings.grid_registry'
 
     # The settings modal's turbo-frame endpoint. Routes are declared as
