@@ -71,6 +71,30 @@ class GridRegistryTest extends TestCase
         $this->assertSame(1, $provider->calls);
     }
 
+    public function testResetAsksTheProvidersAgain(): void
+    {
+        // A host provider whose grids depend on the request: one tenant's objects, then another's.
+        $tenant = 'acme';
+        $provider = new class($tenant) implements GridDescriptorProviderInterface {
+            public function __construct(public string &$tenant)
+            {
+            }
+
+            public function getGridDescriptors(): iterable
+            {
+                yield new GridDescriptor('record_' . $this->tenant, null, []);
+            }
+        };
+        $registry = new GridRegistry([$provider]);
+
+        $this->assertSame(['record_acme'], array_keys($registry->all()));
+        $tenant = 'globex';
+        $this->assertSame(['record_acme'], array_keys($registry->all()), 'kept for the request');
+
+        $registry->reset();
+        $this->assertSame(['record_globex'], array_keys($registry->all()));
+    }
+
     public function testTheControllerProviderDescribesEachController(): void
     {
         $controller = $this->createMock(AbstractGridController::class);

@@ -9,6 +9,11 @@ use Fedale\GridviewBundle\Contract\GridDescriptorProviderInterface;
  * descriptors of every GridDescriptorProviderInterface (the grid controllers,
  * plus whatever a host declares for its runtime grids), merged. Built on first
  * use, so no provider is asked anything while a grid merely renders.
+ *
+ * Kept for one request: a host's runtime grids can depend on the request (the
+ * tenant, the user's language), so reset() — tagged kernel.reset — forgets
+ * them before the next request of a long-running worker (FrankenPHP's worker
+ * mode), which would otherwise list another tenant's grids.
  */
 class GridRegistry
 {
@@ -43,5 +48,10 @@ class GridRegistry
     public function get(string $id): ?GridDescriptor
     {
         return $this->all()[$id] ?? null;
+    }
+
+    public function reset(): void
+    {
+        $this->grids = null;
     }
 }

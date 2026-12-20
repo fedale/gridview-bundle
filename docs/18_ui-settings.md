@@ -149,7 +149,10 @@ modal reads them to know, for instance, which renderers the grid maps. Build bot
 here a `RecordGridOptions` service that the code building the grid uses too — so the copy can't
 drift from the real grid.
 
-The providers are only asked when the modal needs the list of scopes, never while a grid renders.
+The providers are only asked when the modal needs the list of scopes, never while a grid renders,
+and at most once per request. A provider may depend on the request (the tenant, the user's
+language): the registry is tagged `kernel.reset`, so a long-running worker (FrankenPHP's worker
+mode) asks the providers again on the next request instead of listing the previous one's grids.
 When two grids share an id they share one scope, and a controller's grid wins over a provider's.
 
 ## Adding a setting
