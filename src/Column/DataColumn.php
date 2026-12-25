@@ -24,6 +24,9 @@ class DataColumn extends AbstractColumn implements NumericCellInterface
     /** Stage-3 override: HTML renderer `($displayValue, $data, $column)`. */
     private ?Closure $renderer = null;
 
+    /** Whether an export with numbers writes the raw one behind a formatter or a renderer. */
+    private bool $exportRaw = false;
+
     /** Per-column options passed to the data type's pipeline stages. */
     private array $format = [];
 
@@ -124,12 +127,18 @@ class DataColumn extends AbstractColumn implements NumericCellInterface
     }
 
     /**
-     * The raw value of a numeric type, before a formatter writes it for a reader. A
+     * The raw value of a numeric type, as long as the type itself draws the cell. A
+     * formatter or a renderer may be there to hide the number (a masked salary), so
+     * the text it draws is exported unless {@see setExportRaw()} says otherwise. A
      * legacy `value` draws the whole cell its own way: what it returns is all there is.
      */
     public function getCellNumber(mixed $model, int $index): int|float|null
     {
         if ($this->value !== null || !$this->columnType instanceof NumericTypeInterface) {
+            return null;
+        }
+
+        if (!$this->exportRaw && ($this->formatter !== null || $this->renderer !== null)) {
             return null;
         }
 
@@ -182,6 +191,17 @@ class DataColumn extends AbstractColumn implements NumericCellInterface
     public function setRenderer(Closure $renderer): void
     {
         $this->renderer = $renderer;
+    }
+
+    /** Lets an export write the unformatted number although a formatter or a renderer draws the cell. */
+    public function setExportRaw(bool $exportRaw): void
+    {
+        $this->exportRaw = $exportRaw;
+    }
+
+    public function isExportRaw(): bool
+    {
+        return $this->exportRaw;
     }
 
     public function setFormat(array $format): void
