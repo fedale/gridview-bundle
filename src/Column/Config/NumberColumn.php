@@ -16,6 +16,17 @@ class NumberColumn extends AbstractColumnConfig
         return $this->format(['decimals' => $decimals]);
     }
 
+    /**
+     * In an Excel file, writes the unformatted number, with all its decimals, although a
+     * `formatter` or a `renderer` draws the cell. Not for a column that hides its value.
+     */
+    public function exportRaw(bool $exportRaw = true): static
+    {
+        $this->spec['exportRaw'] = $exportRaw;
+
+        return $this;
+    }
+
     /** The lowest and the highest value the write-side control accepts; null for none. */
     public function bounds(int|float|null $min, int|float|null $max): static
     {

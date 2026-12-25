@@ -30,16 +30,32 @@ exporter can call `CellText::of()` to do the same.
 In an Excel file, a cell is a number when its column is one, not when its text looks like one. So
 `1.234`, as an Italian reader sees 1234, isn't written as 1.234, and the postal code `00184` keeps its zeros:
 
-- A `number` column writes its raw value, with all its decimals, whatever its `formatter`, `renderer`
-  or locale draws.
+- A `number` column writes its raw value, with all its decimals, whatever its `decimals` or locale draw.
+- A `number` column with a `formatter` or a `renderer` writes the text they draw, because they may be
+  there to hide the number. Add `exportRaw` if they only change its look (see below).
 - Any other column writes a number when it draws an `int` or a `float`, and text otherwise. A numeric
   string is text: give a column holding decimals as strings, as Doctrine's `decimal` does, the `number`
   type if you want to add them up.
 - A `money` or a `percent` column writes its text, which holds the currency or the `%`.
 - A `value` closure draws the whole cell: return an `int` or a `float` from it for a number.
 
+```php
+NumberColumn::new('seats')
+    ->formatter(fn ($value) => number_format((float) $value, 0, ',', '.'))
+    ->exportRaw(),                              // Excel gets 1234, not "1.234"
+
+NumberColumn::new('salary')
+    ->formatter(fn ($value) => '•••'),          // Excel gets "•••", as the screen does
+```
+
+> **Warning:** `exportRaw` writes the unformatted value in the file. Never set it on a column whose
+> formatter masks, rounds or leaves out something the reader isn't meant to see.
+
+In the array style, the key is `'exportRaw' => true`. CSV and PDF files always hold the text.
+
 A column type of your own is exported as a number when it implements
-`Column\Type\NumericTypeInterface`, as the types extending `NumberType` do. A column class of your own does
+`Column\Type\NumericTypeInterface`. A type extending `NumberType` is exported as text until it has its own
+`toNumber()`, which can return `self::numberOf($value)`. A column class of your own does
 the same with `Contract\NumericCellInterface`, which a host exporter can ask too.
 
 To add a format, all you need is a class implementing `ExporterInterface`:

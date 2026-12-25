@@ -81,6 +81,7 @@ remove capability.
 | `AddressColumn` | `fields(street1:, street2:, city:, state:, postalCode:, country:)`, `lines(array)`, `multiline(bool)`, `separator(string)` |
 | `PhoneColumn` | `fields(callingCode:, countryCode:, number:)` |
 | `NumberColumn`, `PercentColumn` | `decimals(int)` |
+| `NumberColumn` | `exportRaw(bool = true)` — see [Numbers in Excel](10_export.md#numbers-in-excel) |
 | `DateColumn`, `DatetimeColumn`, `TimeColumn` | `pattern(string)` |
 | `BooleanColumn` | `labels(string $true, string $false)` |
 | `SelectColumn`, `MultiSelectColumn` | `enumClass(string)`, `enum(string $class, bool $required = false)`, `choices(array)` — both `enum()` and `choices()` also fill the choice filter's option list (see [`choice`](04_filtering.md#choice)) |

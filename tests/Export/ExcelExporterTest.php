@@ -2,16 +2,19 @@
 
 namespace Fedale\GridviewBundle\Tests\Export;
 
+use Fedale\GridviewBundle\Column\Config\NumberColumn;
 use Fedale\GridviewBundle\Column\DataColumn;
 use Fedale\GridviewBundle\Column\Type\ColumnTypeInterface;
 use Fedale\GridviewBundle\Column\Type\MoneyType;
 use Fedale\GridviewBundle\Column\Type\NumberType;
 use Fedale\GridviewBundle\Column\Type\PercentType;
 use Fedale\GridviewBundle\Column\Type\TextType;
+use Fedale\GridviewBundle\Contract\ColumnInterface;
 use Fedale\GridviewBundle\Export\ExcelExporter;
 use Fedale\GridviewBundle\Grid\Gridview;
 use Fedale\GridviewBundle\Row\Row;
 use PHPUnit\Framework\TestCase;
+use Twig\Markup;
 
 /**
  * What a cell of the workbook is, a number or a text: told by the column, not by the text.
@@ -26,11 +29,56 @@ class ExcelExporterTest extends TestCase
         $column = $this->column(new NumberType(), ['decimals' => 0, 'locale' => 'it']);
         self::assertSame([self::NUMBER, '1234'], $this->cell($column, 1234));
         self::assertSame([self::NUMBER, '1234.5'], $this->cell($column, '1234.50'));
-
-        // Written by the host, "1.234" as an Italian reader sees it.
-        $column->setFormatter(static fn(mixed $value): string => number_format((float) $value, 0, ',', '.'));
-        self::assertSame([self::NUMBER, '1234'], $this->cell($column, 1234));
         self::assertSame([self::NUMBER, '-0.5'], $this->cell($column, -0.5));
+    }
+
+    /** A formatter or a renderer may hide the number: the file must not tell it. */
+    public function testANumberDrawnByTheHostIsExportedAsDrawn(): void
+    {
+        $formatted = $this->column(new NumberType());
+        $formatted->setFormatter(static fn(): string => '•••');
+        self::assertSame([self::TEXT, '•••'], $this->cell($formatted, 52000));
+
+        $rendered = $this->column(new NumberType());
+        $rendered->setRenderer(static fn(): Markup => new Markup('<b>•••</b>', 'UTF-8'));
+        self::assertSame([self::TEXT, '•••'], $this->cell($rendered, 52000));
+    }
+
+    public function testExportRawWritesTheNumberBehindTheFormatter(): void
+    {
+        $spec = NumberColumn::new('field')
+            ->formatter(static fn(mixed $value): string => number_format((float) $value, 0, ',', '.'))
+            ->exportRaw()
+            ->toArray();
+        self::assertTrue($spec['exportRaw']);
+
+        $column = $this->column(new NumberType());
+        $column->setFormatter($spec['formatter']);
+        self::assertSame([self::TEXT, '1.234'], $this->cell($column, 1234));
+
+        $column->setExportRaw($spec['exportRaw']);
+        self::assertSame([self::NUMBER, '1234'], $this->cell($column, 1234));
+        self::assertSame([self::NUMBER, '5678.5'], $this->cell($column, '5678.50'));
+    }
+
+    /** A type extending NumberType may draw something else: it is a number only when it says so. */
+    public function testATypeExtendingNumberSaysByItselfWhatToExport(): void
+    {
+        $masked = new class extends NumberType {
+            public function format(mixed $value, array $options, ColumnInterface $column): mixed
+            {
+                return '•••';
+            }
+        };
+        self::assertSame([self::TEXT, '•••'], $this->cell($this->column($masked), 52000));
+
+        $told = new class extends NumberType {
+            public function toNumber(mixed $value): int|float|null
+            {
+                return self::numberOf($value);
+            }
+        };
+        self::assertSame([self::NUMBER, '52000'], $this->cell($this->column($told), 52000));
     }
 
     public function testANumberColumnWithoutAValueIsEmpty(): void

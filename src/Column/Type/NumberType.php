@@ -63,7 +63,18 @@ class NumberType extends AbstractColumnType implements NumericTypeInterface
         return \number_format((float) $value, $decimals, $decimalSep, $thousandsSep);
     }
 
+    /**
+     * Only for this very type: one extending it may draw something else than the
+     * number (a currency, a mask), so it says by itself what to export, with
+     * {@see numberOf()} for the number.
+     */
     public function toNumber(mixed $value): int|float|null
+    {
+        return static::class === self::class ? self::numberOf($value) : null;
+    }
+
+    /** The finite number a raw value holds, or null. */
+    final protected static function numberOf(mixed $value): int|float|null
     {
         if (!\is_numeric($value)) {
             return null;
