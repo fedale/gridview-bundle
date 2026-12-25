@@ -2,14 +2,18 @@
 
 namespace Fedale\GridviewBundle\Export;
 
+use Fedale\GridviewBundle\Contract\ColumnInterface;
+use Fedale\GridviewBundle\Contract\NumericCellInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 
 /**
  * Built-in Excel exporter (native PHP, no dependency). Builds a real .xlsx
  * (Office Open XML) on the fly with {@see \ZipArchive}, using inline strings so
- * no sharedStrings table is needed. The header row is bold; cells that look
- * numeric are written as numbers, everything else as text.
+ * no sharedStrings table is needed. The header row is bold. A cell is a number
+ * when its column says so ({@see NumericCellInterface}) or draws an int or a
+ * float, never because its text looks like one: "1.234" is a thousand and more
+ * in Italian, and "00184" is a postal code.
  */
 class ExcelExporter implements ExporterInterface
 {
@@ -42,7 +46,7 @@ class ExcelExporter implements ExporterInterface
             ++$rowNum;
             $line = [];
             foreach ($columns as $column) {
-                $line[] = $this->flatten($column->render($row, $rowNum - 2));
+                $line[] = $this->cell($column, $row, $rowNum - 2);
             }
             $sheet .= $this->row($rowNum, $line, false);
         }
@@ -69,7 +73,7 @@ class ExcelExporter implements ExporterInterface
             . '<sheetData>';
     }
 
-    /** @param string[] $values */
+    /** @param array<string|int|float> $values the numbers are written as numbers, the strings as text */
     private function row(int $rowNum, array $values, bool $bold): string
     {
         $xml = '<row r="' . $rowNum . '">';
@@ -77,7 +81,7 @@ class ExcelExporter implements ExporterInterface
         foreach ($values as $value) {
             $ref = $this->colLetter($col) . $rowNum;
             $style = $bold ? ' s="1"' : '';
-            if (!$bold && $value !== '' && is_numeric($value)) {
+            if (!\is_string($value)) {
                 $xml .= '<c r="' . $ref . '"' . $style . '><v>' . $value . '</v></c>';
             } else {
                 $xml .= '<c r="' . $ref . '"' . $style . ' t="inlineStr"><is><t xml:space="preserve">'
@@ -161,8 +165,15 @@ class ExcelExporter implements ExporterInterface
         return htmlspecialchars($value, ENT_QUOTES | ENT_XML1, 'UTF-8');
     }
 
-    private function flatten(mixed $value): string
+    private function cell(ColumnInterface $column, mixed $row, int $index): string|int|float
     {
-        return CellText::of($value);
+        $number = $column instanceof NumericCellInterface ? $column->getCellNumber($row, $index) : null;
+        if ($number !== null) {
+            return $number;
+        }
+
+        $value = $column->render($row, $index);
+
+        return \is_int($value) || (\is_float($value) && \is_finite($value)) ? $value : CellText::of($value);
     }
 }

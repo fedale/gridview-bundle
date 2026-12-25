@@ -4,11 +4,13 @@ namespace Fedale\GridviewBundle\Column;
 
 use Closure;
 use Fedale\GridviewBundle\Column\Type\ColumnTypeInterface;
+use Fedale\GridviewBundle\Column\Type\NumericTypeInterface;
+use Fedale\GridviewBundle\Contract\NumericCellInterface;
 use Fedale\GridviewBundle\Filter\FilterClearNormalizer;
 use Fedale\GridviewBundle\Grid\Gridview;
 use Twig\Markup;
 
-class DataColumn extends AbstractColumn
+class DataColumn extends AbstractColumn implements NumericCellInterface
 {
     /** Resolved data type driving the render pipeline (set by the ColumnFactory). */
     private ?ColumnTypeInterface $columnType = null;
@@ -100,9 +102,7 @@ class DataColumn extends AbstractColumn
             : $this->format;
 
         // Stage 1 — raw value
-        $raw = $this->valueGetter !== null
-            ? ($this->valueGetter)($data, $index, $this)
-            : ($type !== null ? $type->getRawValue($data, $this) : $this->defaultRawValue($data));
+        $raw = $this->rawValue($data, $index);
 
         // Back-compat: a `twigFilter` is the historical formatter and operated on
         // the raw value (render() used to return it as-is). When present, the
@@ -121,6 +121,35 @@ class DataColumn extends AbstractColumn
         return $this->renderer !== null
             ? ($this->renderer)($display, $data, $this)
             : ($type !== null ? $type->render($display, $options, $this) : $display);
+    }
+
+    /**
+     * The raw value of a numeric type, before a formatter writes it for a reader. A
+     * legacy `value` draws the whole cell its own way: what it returns is all there is.
+     */
+    public function getCellNumber(mixed $model, int $index): int|float|null
+    {
+        if ($this->value !== null || !$this->columnType instanceof NumericTypeInterface) {
+            return null;
+        }
+
+        return $this->columnType->toNumber($this->rawValue($model->data, $index));
+    }
+
+    /**
+     * Stage 1 of the pipeline.
+     *
+     * @param array<mixed> $data
+     */
+    private function rawValue(array $data, int $index): mixed
+    {
+        if ($this->valueGetter !== null) {
+            return ($this->valueGetter)($data, $index, $this);
+        }
+
+        return $this->columnType !== null
+            ? $this->columnType->getRawValue($data, $this)
+            : $this->defaultRawValue($data);
     }
 
     private function defaultRawValue(array $data): mixed
@@ -468,11 +497,7 @@ class DataColumn extends AbstractColumn
         foreach ($rows as $row) {
             $data = $row->data;
 
-            $value = $this->valueGetter !== null
-                ? ($this->valueGetter)($data, 0, $this)
-                : ($this->columnType !== null
-                    ? $this->columnType->getRawValue($data, $this)
-                    : $this->defaultRawValue($data));
+            $value = $this->rawValue($data, 0);
 
             if (\is_numeric($value)) {
                 $values[] = $value + 0;

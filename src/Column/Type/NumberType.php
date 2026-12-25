@@ -13,7 +13,7 @@ use Fedale\GridviewBundle\Contract\ColumnInterface;
  * without `ext-intl`, formatting degrades to a small `it`/`en` separator
  * table. Options: `decimals`, `decimalSep`, `thousandsSep`, `locale`.
  */
-class NumberType extends AbstractColumnType
+class NumberType extends AbstractColumnType implements NumericTypeInterface
 {
     /** @var array<string, array{0: string, 1: string}> decimalSep/thousandsSep by primary language subtag */
     private const NO_INTL_SEPARATORS = [
@@ -61,6 +61,17 @@ class NumberType extends AbstractColumnType
         [$decimalSep, $thousandsSep] = $this->noIntlSeparators($locale);
 
         return \number_format((float) $value, $decimals, $decimalSep, $thousandsSep);
+    }
+
+    public function toNumber(mixed $value): int|float|null
+    {
+        if (!\is_numeric($value)) {
+            return null;
+        }
+
+        $number = $value + 0;
+
+        return \is_float($number) && !\is_finite($number) ? null : $number;
     }
 
     /** Overridable so tests can force the no-ext-intl fallback branch deterministically. */

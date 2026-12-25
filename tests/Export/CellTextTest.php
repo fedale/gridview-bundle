@@ -23,6 +23,14 @@ class CellTextTest extends TestCase
         self::assertSame('bold', CellText::of('<b>bold</b>'));
     }
 
+    public function testATextWithAngleBracketsIsKept(): void
+    {
+        self::assertSame('a <b c', CellText::of('a <b c'));
+        self::assertSame('5 < 6 and 7 > 6', CellText::of('5 < 6 and 7 > 6'));
+        self::assertSame('Ada <ada@example.com>', CellText::of('Ada <ada@example.com>'));
+        self::assertSame('one two', CellText::of('one<br/> <a href="/x">two</a><!-- note -->'));
+    }
+
     public function testFlattensListsAndScalars(): void
     {
         self::assertSame('a, 2, b', CellText::of(['a', 2, new Markup('<i>b</i>', 'UTF-8')]));
