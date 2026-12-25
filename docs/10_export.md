@@ -14,7 +14,7 @@ appearing in the export menu and selectable via `?format=<key>`.
 | Format | `?format=` | Extension | Notes |
 | --- | --- | --- | --- |
 | CSV | `csv` | `.csv` | UTF-8 with BOM (so Excel reads the UTF-8 correctly); HTML values flattened to text |
-| Excel | `xlsx` | `.xlsx` | A real Office Open XML file (via `ZipArchive`), bold header row, numeric cells where the value is numeric. Without the `zip` extension it falls back to CSV |
+| Excel | `xlsx` | `.xlsx` | A real Office Open XML file (via `ZipArchive`), bold header row, [numbers as numbers](#numbers-in-excel). Without the `zip` extension it falls back to CSV |
 | PDF | `pdf` | `.pdf` | A minimal hand-written PDF (A4 landscape, Helvetica core font), paginated table with column truncation. For complex reports use a host-app exporter (dompdf, wkhtmltopdf, …) |
 | JSON | `json` | `.json` | Array of objects, one key per column attribute (falling back to the label) |
 
@@ -22,7 +22,25 @@ All cell values are **flattened to plain text** (HTML stripped), consistently ac
 formats, by `Export\CellText`: a currency column is exported with its rendered string. HTML
 a cell renders (a `Twig\Markup`: column types, value closures returning one) also has its
 entities decoded, so `Rossi &amp; Co` is exported as `Rossi & Co`; a plain string is not HTML
-and keeps its text as it is. A host exporter can call `CellText::of()` to do the same.
+and keeps its text as it is, tags aside (`5 < 6` and `Ada <ada@example.com>` stay whole). A host
+exporter can call `CellText::of()` to do the same.
+
+### Numbers in Excel
+
+In an Excel file, a cell is a number when its column is one, not when its text looks like one. So
+`1.234`, as an Italian reader sees 1234, isn't written as 1.234, and the postal code `00184` keeps its zeros:
+
+- A `number` column writes its raw value, with all its decimals, whatever its `formatter`, `renderer`
+  or locale draws.
+- Any other column writes a number when it draws an `int` or a `float`, and text otherwise. A numeric
+  string is text: give a column holding decimals as strings, as Doctrine's `decimal` does, the `number`
+  type if you want to add them up.
+- A `money` or a `percent` column writes its text, which holds the currency or the `%`.
+- A `value` closure draws the whole cell: return an `int` or a `float` from it for a number.
+
+A column type of your own is exported as a number when it implements
+`Column\Type\NumericTypeInterface`, as the types extending `NumberType` do. A column class of your own does
+the same with `Contract\NumericCellInterface`, which a host exporter can ask too.
 
 To add a format, all you need is a class implementing `ExporterInterface`:
 

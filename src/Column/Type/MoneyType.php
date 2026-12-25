@@ -86,6 +86,12 @@ class MoneyType extends NumberType
         return $number . ' ' . $symbol;
     }
 
+    /** The text: the amount alone would lose its currency, which may differ from row to row. */
+    public function toNumber(mixed $value): int|float|null
+    {
+        return null;
+    }
+
     public function inferControlType(): ?string
     {
         return 'money';
