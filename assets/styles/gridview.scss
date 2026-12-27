@@ -1323,6 +1323,11 @@ turbo-frame[busy]>[data-gridview] {
     font-variant-numeric: tabular-nums;
 }
 
+// Under its label in a card there is no column of figures to line up with.
+[data-gridview] .gv-card__value .gv-num {
+    text-align: start;
+}
+
 // Image
 [data-gridview] .gv-img {
     max-height: var(--gv-img-max-h, 40px);

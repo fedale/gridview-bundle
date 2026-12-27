@@ -295,6 +295,17 @@ abstract class AbstractColumnConfig implements ColumnConfigInterface
         return $this;
     }
 
+    /**
+     * Whether the filter goes in the `{filterBar}`: true always, false never. Left
+     * unset, it does wherever there is no header to hold it (cards, list, board).
+     */
+    public function filterBar(bool $filterBar = true): static
+    {
+        $this->spec['filterBar'] = $filterBar;
+
+        return $this;
+    }
+
     public function filterText(bool $trim = true): static
     {
         if (false === $trim) {
