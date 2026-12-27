@@ -15,12 +15,16 @@ final class BoardConfig
     public const DEFAULT_LANE_SIZE = 20;
 
     /**
-     * @param list<LaneDefinition> $lanes in display order
+     * @param list<LaneDefinition> $lanes     in display order
+     * @param string|null          $moveUrl   where a move is posted; null when the cards stay where they are
+     * @param string|null          $moveToken sent with it, for the host to check
      */
     private function __construct(
         public readonly string $laneField,
         public readonly array $lanes,
         public readonly int $laneSize,
+        public readonly ?string $moveUrl = null,
+        public readonly ?string $moveToken = null,
     ) {
     }
 
@@ -68,7 +72,12 @@ final class BoardConfig
             throw new \InvalidArgumentException('The "laneSize" of a board must be a positive integer.');
         }
 
-        return new self($laneField, $lanes, $laneSize);
+        $move = $options['move'] ?? null;
+        if ($move !== null && (!is_array($move) || !is_string($move['url'] ?? null) || $move['url'] === '' || !is_string($move['token'] ?? ''))) {
+            throw new \InvalidArgumentException('The "move" of a board must be {url, token}: the URL a move is posted to, and the token sent with it.');
+        }
+
+        return new self($laneField, $lanes, $laneSize, $move['url'] ?? null, $move['token'] ?? null);
     }
 
     public function lane(string $value): ?LaneDefinition
@@ -80,6 +89,12 @@ final class BoardConfig
         }
 
         return null;
+    }
+
+    /** Its place among the lanes, from 1. */
+    public function position(LaneDefinition $lane): int
+    {
+        return (int) array_search($lane->value, $this->values(), true) + 1;
     }
 
     /**

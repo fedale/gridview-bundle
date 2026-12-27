@@ -11,10 +11,11 @@ use Fedale\GridviewBundle\Row\Row;
 final class Lane
 {
     /**
-     * @param int                       $count  the records of the lane, on screen or not
+     * @param int                       $count    the records of the lane, on screen or not
      * @param list<string>              $totals
      * @param ArrayCollection<int, Row> $rows
-     * @param int                       $page   1-based
+     * @param int                       $page     1-based
+     * @param int                       $position its place among the lanes, from 1
      */
     public function __construct(
         public readonly LaneDefinition $definition,
@@ -23,6 +24,7 @@ final class Lane
         public readonly ArrayCollection $rows,
         public readonly int $page,
         public readonly int $size,
+        public readonly int $position = 1,
     ) {
     }
 

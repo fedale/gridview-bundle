@@ -1,12 +1,17 @@
 {# A page of a lane's cards, then its "Load more" when there are others. Also the
-   whole answer to `?_lane=`: gridview-board puts it in place of the button.
+   whole answer to `?_lane=` past page 1: gridview-board puts it in place of the button.
    Expects `gridview` and `lane`. Per-card template: `renderer.map.board.template`,
    with the context a card's template gets. #}
 {% set boardOpts = gridview.rendererOptions('board') %}
 {% set boardItem = boardOpts.template|default('@FedaleGridview/gridview/sections/dataview/card/_item.html.twig') %}
 {% for row in lane.rows %}
+    {% set movable = boardOpts.move|default(null) and row.identifier is not null %}
+    <div class="gv-lane__card"{% if movable %} data-gv-card="{{ row.identifier }}" draggable="true" data-action="dragstart->gridview-board#drag dragend->gridview-board#dragEnd"{% endif %}>
     {# The lane already says the value of its field: the cards don't repeat it. #}
-    {% include boardItem with {'rowIndex': loop.index0, 'titleField': boardOpts.titleField|default(null), 'omitField': boardOpts.laneField} %}
+    {% include boardItem with {'rowIndex': loop.index0, 'titleField': boardOpts.titleField|default(null), 'omitField': boardOpts.laneField, 'movable': movable} %}
+    {# The bundle's card has it in its footer; a template of the host needn't know. #}
+    {% if movable and boardOpts.template|default(null) %}{% include '@FedaleGridview/gridview/sections/dataview/board/_move.html.twig' %}{% endif %}
+    </div>
 {% endfor %}
 {% if lane.nextPage is not null %}
 <button type="button" class="gv-lane__more"

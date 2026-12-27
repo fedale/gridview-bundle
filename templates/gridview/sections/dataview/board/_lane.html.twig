@@ -1,0 +1,28 @@
+{# A lane: its heading with the count and the totals (when the data source gives
+   them), and its first cards. Also the whole answer to `?_lane=` at page 1:
+   gridview-board puts it in place of the lane after a move.
+   Expects `gridview` and `lane`. #}
+{% set boardOpts = gridview.rendererOptions('board') %}
+{% set laneId = 'gv-lane-' ~ gridview.key ~ '-' ~ lane.position %}
+<section class="gv-lane" data-gv-lane="{{ lane.definition.value }}" aria-labelledby="{{ laneId }}"
+    {%- if boardOpts.move|default(null) %} data-gridview-board-target="lane" data-gv-lane-url="{{ path(app.request.attributes.get('_route'), gridview.urlState.withLane(lane.definition.value, 1)) }}"
+         data-action="dragover->gridview-board#over dragleave->gridview-board#leave drop->gridview-board#drop"{% endif %}>
+    <header class="gv-lane__header">
+        {# data-col-key: the heading is the one place the lane field shows, and the
+           export reads the columns on screen (see card/_item.html.twig). #}
+        <h3 class="gv-lane__title" id="{{ laneId }}" data-col-key="{{ boardOpts.laneField }}"><span class="gv-badge{{ lane.definition.tone ? ' gv-badge--tone-' ~ lane.definition.tone }}">{{ lane.definition.label }}</span></h3>
+        <span class="gv-lane__count" title="{{ 'pagination.results'|trans({'%total%': lane.count}, 'GridviewBundle') }}">{{ lane.count }}</span>
+        {% if lane.totals is not empty %}
+        <ul class="gv-lane__totals">
+            {% for total in lane.totals %}<li>{{ total }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+    </header>
+    <div class="gv-lane__cards">
+        {% if lane.count == 0 %}
+        <p class="gv-lane__empty" {{ gv_i18n('board.empty') }}>{{ 'board.empty'|trans({}, 'GridviewBundle') }}</p>
+        {% else %}
+        {% include '@FedaleGridview/gridview/sections/dataview/board/_cards.html.twig' %}
+        {% endif %}
+    </div>
+</section>

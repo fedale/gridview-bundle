@@ -1401,9 +1401,10 @@ class Gridview implements GridviewInterface
     }
 
     /**
-     * The next cards of one lane as an HTML fragment, answering the `?_lane=`
-     * request of the gridview-board controller. A fragment and not a Turbo
-     * Stream, like `?_children=`, so a grid with useTurbo off has it too.
+     * One lane as an HTML fragment, answering the `?_lane=` request of the
+     * gridview-board controller: its next cards or, at page 1, the whole lane,
+     * which it reads again after a move. A fragment and not a Turbo Stream, like
+     * `?_children=`, so a grid with useTurbo off has it too.
      */
     private function renderLane(BoardConfig $config, string $value): Response
     {
@@ -1412,10 +1413,13 @@ class Gridview implements GridviewInterface
             throw new NotFoundHttpException(sprintf('The board has no lane "%s".', $value));
         }
 
-        return new Response($this->twig->render('@FedaleGridview/gridview/sections/dataview/board/_cards.html.twig', [
+        $page = $this->urlState->getPage();
+        $template = $page === 1 ? '_lane' : '_cards';
+
+        return new Response($this->twig->render('@FedaleGridview/gridview/sections/dataview/board/' . $template . '.html.twig', [
             'gridview' => $this,
             'columns' => $this->columns,
-            'lane' => $this->dataProvider->getLane($config, $definition, $this->urlState->getPage()),
+            'lane' => $this->dataProvider->getLane($config, $definition, $page),
         ]));
     }
 

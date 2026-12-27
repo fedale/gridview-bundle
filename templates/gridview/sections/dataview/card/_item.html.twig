@@ -2,7 +2,7 @@
 laid out as a card: checkbox in the top-right, an optional title (the column
 named by `card.titleField`, rendered without a label), the remaining data
 columns as label/value pairs, and the actions in the footer. `omitField` names a
-column to leave out (the board's lane field).
+column to leave out (the board's lane field), `movable` adds the board's move button.
 Reuses the per-row attributes/classes from the RowSubscriber and Row model. #}
 {% set cardAttr = gridview.regionAttr('row')|merge(row.attr ?? {}) %}
 {% set cardAttr = cardAttr|merge({'class': ('gv-card ' ~ cardAttr.class|default(''))|trim}) %}
@@ -33,10 +33,11 @@ Reuses the per-row attributes/classes from the RowSubscriber and Row model. #}
     </div>
 
     {% set actionColumns = gridview.indexColumns|filter(c => c.kind == 'action') %}
-    {% if actionColumns is not empty %}
+    {% if actionColumns is not empty or movable|default(false) %}
     <footer class="gv-card__actions">
         {% for column in actionColumns %}{% include '@FedaleGridview/gridview/sections/dataview/_cell.html.twig' %}{%
         endfor %}
+        {% if movable|default(false) %}{% include '@FedaleGridview/gridview/sections/dataview/board/_move.html.twig' %}{% endif %}
     </footer>
     {% endif %}
 </article>

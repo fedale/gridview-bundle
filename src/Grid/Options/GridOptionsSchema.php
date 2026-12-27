@@ -54,6 +54,10 @@ final class GridOptionsSchema
             'laneWidth'  => SchemaNode::string()->describe('Width of a lane, as a CSS length.'),
             'titleField' => SchemaNode::string()->nullable()->describe('The column that heads each card, without its label.'),
             'template'   => SchemaNode::string()->nullable()->describe('Twig template of a card.'),
+            'move'       => SchemaNode::struct([
+                'url'   => SchemaNode::string()->describe('Where a move is posted: id, from, to and _token.'),
+                'token' => SchemaNode::string()->nullable(),
+            ])->nullable()->describe('Lets the cards move from lane to lane. Without it, the board is read-only.'),
         ]);
     }
 

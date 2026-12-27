@@ -219,6 +219,73 @@ class GridviewBoardTest extends TestCase
         $this->assertStringNotContainsString('gv-board', $fragment, 'a fragment, not the page');
     }
 
+    public function testTheFirstPageOfALaneIsTheWholeLane(): void
+    {
+        $renderer = $this->movable();
+        $html = (string) $this->grid('/deals?page=3&fedaleForm[name]=o', new InMemoryGridDataSource(self::DEALS), $renderer)->renderGrid('page.html.twig')->getContent();
+        preg_match_all('/data-gv-lane-url="([^"]+)"/', $html, $urls);
+        $this->assertCount(3, $urls[1]);
+
+        $source = new SummarizingGridDataSource(self::DEALS, ['new' => new LaneSummary(3, ['EUR 40', 'USD 20'])]);
+        $lane = (string) $this->grid(html_entity_decode($urls[1][0]), $source, $renderer)->renderGrid('page.html.twig')->getContent();
+
+        $this->assertSame(['3'], $this->texts($lane, 'gv-lane__count'));
+        $this->assertStringContainsString('<li>EUR 40</li><li>USD 20</li>', $lane);
+        $this->assertSame(['Oslo lamps', 'Paris sofas'], $this->texts($lane, 'gv-card__title'));
+        $this->assertStringContainsString('gv-lane__more', $lane);
+        $this->assertStringContainsString('id="gv-lane-', $lane);
+        $this->assertStringNotContainsString('gv-board-area', $lane, 'a fragment, not the page');
+        $this->assertEquals([new FilterCriterion('name', FilterOperator::Contains, 'o', true)], $source->lastQuery('summarize')->criteria);
+
+        // It takes the place of the lane it was asked for, whose heading it names.
+        $won = (string) $this->grid(html_entity_decode($urls[1][2]), new InMemoryGridDataSource(self::DEALS), $renderer)->renderGrid('page.html.twig')->getContent();
+        preg_match_all('/aria-labelledby="([^"]+)"/', $html, $ids);
+        $this->assertStringContainsString('aria-labelledby="' . $ids[1][2] . '"', $won);
+    }
+
+    public function testTheCardsStayPutUnlessTheHostTakesMoves(): void
+    {
+        $still = (string) $this->grid('/deals', new InMemoryGridDataSource(self::DEALS))->renderGrid('page.html.twig')->getContent();
+        foreach (['draggable', 'gv-card__move', 'data-gv-lane-url', 'dragover', 'gv-board__refusal'] as $part) {
+            $this->assertStringNotContainsString($part, $still);
+        }
+
+        $html = (string) $this->grid('/deals', new InMemoryGridDataSource(self::DEALS), $this->movable())->renderGrid('page.html.twig')->getContent();
+        $this->assertStringContainsString('data-gridview-board-move-url-value="/deals/move"', $html);
+        $this->assertStringContainsString('data-gridview-board-token-value="abc"', $html);
+        $this->assertSame(3, preg_match_all('/data-gv-card="([^"]+)" draggable="true"/', $html, $cards));
+        $this->assertSame(['a1', 'b2', 'c3'], $cards[1]);
+        $this->assertSame(3, substr_count($html, 'class="gv-card__move"'));
+    }
+
+    public function testACardWithoutAnIdentifierStaysPut(): void
+    {
+        $source = new InMemoryGridDataSource([['name' => 'Oslo lamps', 'stage' => 'new', 'amount' => 30]]);
+        $html = (string) $this->grid('/deals', $source, $this->movable())->renderGrid('page.html.twig')->getContent();
+
+        $this->assertSame(['Oslo lamps'], $this->texts($html, 'gv-card__title'));
+        $this->assertStringNotContainsString('data-gv-card', $html);
+        $this->assertStringNotContainsString('gv-card__move', $html);
+    }
+
+    public function testATemplateOfTheHostGetsTheMoveButtonToo(): void
+    {
+        $html = (string) $this->grid('/deals', new InMemoryGridDataSource(self::DEALS), $this->movable(['template' => 'blank.html.twig']))->renderGrid('page.html.twig')->getContent();
+
+        $this->assertStringNotContainsString('gv-card__title', $html);
+        $this->assertSame(3, substr_count($html, 'class="gv-card__move"'));
+    }
+
+    /**
+     * @param array<string, mixed> $more
+     *
+     * @return array<string, mixed> the options of a board whose cards move
+     */
+    private function movable(array $more = []): array
+    {
+        return ['default' => 'board', 'map' => ['board' => self::BOARD + ['move' => ['url' => '/deals/move', 'token' => 'abc']] + $more, 'table' => []]];
+    }
+
     public function testALaneTheBoardDoesNotHaveIsNotFound(): void
     {
         $source = new InMemoryGridDataSource(self::DEALS);
