@@ -1995,6 +1995,7 @@ turbo-frame[busy]>[data-gridview] {
 
 [data-gridview] .gv-card__actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: .35rem;
     margin-top: auto;
@@ -2149,6 +2150,8 @@ turbo-frame[busy]>[data-gridview] {
 
 [data-gridview] .gv-card__move {
     margin-inline-start: auto;
+    // In a narrow lane the whole button goes on a line of its own, never its words.
+    white-space: nowrap;
     padding: .15rem .4rem;
     color: var(--gv-color-text-muted);
     background: transparent;
