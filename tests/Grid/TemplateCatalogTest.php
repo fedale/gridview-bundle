@@ -13,7 +13,7 @@ class TemplateCatalogTest extends TestCase
     {
         $catalog = new TemplateCatalog();
 
-        $this->assertSame(['card', 'list', 'table'], $catalog->builtinRenderers());
+        $this->assertSame(['board', 'card', 'list', 'table'], $catalog->builtinRenderers());
         $this->assertSame(['empty', 'filter', 'tbody', 'tfoot', 'thead'], $catalog->tableTokens());
 
         $blocks = $catalog->builtinBlocks();

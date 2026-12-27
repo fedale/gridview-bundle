@@ -3,7 +3,7 @@
 namespace Fedale\GridviewBundle\UiSettings;
 
 /**
- * The default data renderer (table / card / list), i.e.
+ * The default data renderer (table / card / list / board), i.e.
  * `options.display.renderer.default`.
  *
  * A grid can only show the renderers declared in its own `renderer.map`, so the
@@ -14,6 +14,10 @@ namespace Fedale\GridviewBundle\UiSettings;
  */
 final class RendererUiSetting extends AbstractUiSetting
 {
+    /**
+     * The global default's choices. No `board`: it needs lanes of its own on every
+     * grid, so it is offered per grid only, where the map has it.
+     */
     private const BUILT_IN = ['table', 'card', 'list'];
 
     public function key(): string

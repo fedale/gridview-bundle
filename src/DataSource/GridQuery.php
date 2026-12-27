@@ -28,6 +28,11 @@ final class GridQuery
     ) {
     }
 
+    public function withCriterion(FilterCriterion $criterion): self
+    {
+        return new self($this->gridId, $this->source, [...$this->criteria, $criterion], $this->searchTerm, $this->searchFields, $this->sort, $this->offset, $this->limit);
+    }
+
     public function withWindow(int $offset, ?int $limit): self
     {
         return new self($this->gridId, $this->source, $this->criteria, $this->searchTerm, $this->searchFields, $this->sort, $offset, $limit);

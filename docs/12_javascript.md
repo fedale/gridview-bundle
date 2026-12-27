@@ -327,6 +327,14 @@ See [Form components](19_form-components.md#cascading-selects).
 **Values:** `field` (`String`, the deciding field's `data-gv-field`), `url` (`String`, the lookup
 URL), `param` (`String`, the query parameter carrying the deciding value).
 
+## `gridview-board`
+
+The "Load more" of a [board's](05_layout.md#board-lanes-by-the-values-of-a-field) lanes: fetches the
+next cards from the grid's own URL (`?_lane=<value>&page=<n>`) as an HTML fragment and puts them in
+the button's place. Works with `useTurbo` off too. Dispatches `gridview:rows-appended` on `window`.
+
+**Connects to:** `.gv-board` (auto-applied by the bundle).
+
 ---
 
 [← Previous: YAML Configuration](11_configuration.md) · [Documentation index](index.md) · [Next: Real-time updates (Mercure) →](13_real-time.md)

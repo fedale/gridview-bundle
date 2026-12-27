@@ -1,4 +1,7 @@
 {# Dispatcher del token {pagination}: delega alla strategia selezionata via
    options.behavior.pagination.mode (registry PaginatorStrategy). 'numeric' è il default. #}
+{# A board pages each lane on its own. #}
+{% if gridview.renderer != 'board' %}
 {% set mode = gridview.options.behavior.pagination.mode|default('numeric') %}
 {% include gridview_paginator_template(mode) %}
+{% endif %}

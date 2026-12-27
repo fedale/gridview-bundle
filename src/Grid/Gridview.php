@@ -3,6 +3,8 @@
 namespace Fedale\GridviewBundle\Grid;
 
 use Doctrine\Common\Collections\ArrayCollection;
+use Fedale\GridviewBundle\Board\Board;
+use Fedale\GridviewBundle\Board\BoardConfig;
 use Fedale\GridviewBundle\Column\AbstractColumn;
 use Fedale\GridviewBundle\Column\CheckboxColumn;
 use Fedale\GridviewBundle\Column\ColumnFactory;
@@ -15,6 +17,7 @@ use Fedale\GridviewBundle\Contract\ColumnInterface;
 use Fedale\GridviewBundle\Contract\DataProviderInterface;
 use Fedale\GridviewBundle\Contract\GridviewInterface;
 use Fedale\GridviewBundle\Contract\GroupingCapableInterface;
+use Fedale\GridviewBundle\Contract\LaneCapableInterface;
 use Fedale\GridviewBundle\Contract\PaginationConfiguringInterface;
 use Fedale\GridviewBundle\Contract\ScopeVerifiableInterface;
 use Fedale\GridviewBundle\Contract\SearchFormInterface;
@@ -79,6 +82,9 @@ class Gridview implements GridviewInterface
      */
     private ?array $footerSummaries = null;
 
+    /** The rows by lane, when renderGrid() drew the `board` renderer. */
+    private ?Board $board = null;
+
     protected ?string $key = null;
     protected ?string $id = null;
     protected string $prefix = 'grid_';
@@ -136,7 +142,7 @@ class Gridview implements GridviewInterface
             // option bag (e.g. template, min, gap). The runtime {viewSwitcher} offers
             // exactly the map keys — more than one entry surfaces it; empty/single =
             // single-view grid (the table strategy is the fallback). Built-in
-            // renderers: 'table' (default), 'list', 'card'.
+            // renderers: 'table' (default), 'list', 'card', 'board' (see BoardConfig).
             'renderer' => [
                 'default' => 'table',
                 'map'     => [],
@@ -1182,13 +1188,16 @@ class Gridview implements GridviewInterface
         $map = $this->options['display']['renderer']['map'] ?? [];
         $default = $this->options['display']['renderer']['default'] ?? (array_key_first($map) ?? 'table');
 
-        if (!isset($this->urlState)) {
-            return $default;
+        if (isset($this->urlState)) {
+            $requested = $this->urlState->getView();
+            if ($requested !== null && \in_array($requested, $this->getRenderers(), true)) {
+                return $requested;
+            }
         }
 
-        $requested = $this->urlState->getView();
-        if ($requested !== null && \in_array($requested, $this->getRenderers(), true)) {
-            return $requested;
+        // A board as the default of a grid that can't be read by lane.
+        if ($default === BoardConfig::RENDERER && !$this->dataProvider instanceof LaneCapableInterface) {
+            return $this->getRenderers()[0] ?? 'table';
         }
 
         return $default;
@@ -1199,11 +1208,17 @@ class Gridview implements GridviewInterface
      * configured `renderer.map`, in declaration order. The {viewSwitcher} shows a
      * button per entry when there is more than one; empty/single = single-view grid.
      *
+     * The `board` is left out when the data provider can't read by lane.
+     *
      * @return list<string>
      */
     public function getRenderers(): array
     {
-        return array_keys($this->options['display']['renderer']['map'] ?? []);
+        $names = array_map('strval', array_keys($this->options['display']['renderer']['map'] ?? []));
+
+        return $this->dataProvider instanceof LaneCapableInterface
+            ? $names
+            : array_values(array_diff($names, [BoardConfig::RENDERER]));
     }
 
     /**
@@ -1307,6 +1322,16 @@ class Gridview implements GridviewInterface
 
         $this->applyGlobalSearch($request);
 
+        // Read outside the try below: a misconfigured board is the developer's
+        // mistake, not a data source that is down.
+        $boardConfig = $this->getRenderer() === BoardConfig::RENDERER
+            ? BoardConfig::fromArray($this->rendererOptions(BoardConfig::RENDERER))
+            : null;
+
+        if ($boardConfig !== null && $request->query->has('_lane')) {
+            return $this->renderLane($boardConfig, $request->query->getString('_lane'));
+        }
+
         // Let the active paginator strategy influence data fetching before getData()
         // (e.g. virtual scroll disabling paging). Pure-presentation strategies
         // (numeric, infinite) don't implement the capability and are left untouched.
@@ -1318,10 +1343,15 @@ class Gridview implements GridviewInterface
         }
 
         try {
-            $models = $this->dataProvider->getData();
-            $this->computeFooterSummaries($models);
-            if ($this->isGrouped()) {
-                $this->applyGrouping($models);
+            if ($boardConfig !== null && $this->dataProvider instanceof LaneCapableInterface) {
+                $this->board = $this->dataProvider->getBoard($boardConfig);
+                $models = $this->board->rows();
+            } else {
+                $models = $this->dataProvider->getData();
+                $this->computeFooterSummaries($models);
+                if ($this->isGrouped()) {
+                    $this->applyGrouping($models);
+                }
             }
         } catch (\Throwable $e) {
             // A grid is a dataview embedded in a host page (menu, sidebar,
@@ -1355,7 +1385,7 @@ class Gridview implements GridviewInterface
         // Infinite scroll: rows-only Turbo Stream for ?_rows=1 (append rows + replace
         // the infinite section). The requested page already drives getData(), so the
         // models in $parameters are the next page's rows.
-        if ($this->options['behavior']['useTurbo'] && $request->query->getBoolean('_rows')) {
+        if ($boardConfig === null && $this->options['behavior']['useTurbo'] && $request->query->getBoolean('_rows')) {
             return new Response(
                 $this->twig->render('@FedaleGridview/gridview/sections/_rows_stream.html.twig', $parameters),
                 Response::HTTP_OK,
@@ -1368,6 +1398,31 @@ class Gridview implements GridviewInterface
             : $view;
 
         return new Response($this->twig->render($template, $parameters));
+    }
+
+    /**
+     * The next cards of one lane as an HTML fragment, answering the `?_lane=`
+     * request of the gridview-board controller. A fragment and not a Turbo
+     * Stream, like `?_children=`, so a grid with useTurbo off has it too.
+     */
+    private function renderLane(BoardConfig $config, string $value): Response
+    {
+        $definition = $config->lane($value);
+        if ($definition === null || !$this->dataProvider instanceof LaneCapableInterface) {
+            throw new NotFoundHttpException(sprintf('The board has no lane "%s".', $value));
+        }
+
+        return new Response($this->twig->render('@FedaleGridview/gridview/sections/dataview/board/_cards.html.twig', [
+            'gridview' => $this,
+            'columns' => $this->columns,
+            'lane' => $this->dataProvider->getLane($config, $definition, $this->urlState->getPage()),
+        ]));
+    }
+
+    /** The rows by lane; null on the other renderers, and when the data failed to load. */
+    public function getBoard(): ?Board
+    {
+        return $this->board;
     }
 
     /**

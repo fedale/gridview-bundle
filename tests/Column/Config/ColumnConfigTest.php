@@ -62,6 +62,13 @@ class ColumnConfigTest extends TestCase
         ], $spec);
     }
 
+    public function testFilterBarIsSetOnlyWhenAsked(): void
+    {
+        $this->assertArrayNotHasKey('filterBar', TextColumn::new('name')->filterText()->toArray());
+        $this->assertTrue(TextColumn::new('name')->filterText()->filterBar()->toArray()['filterBar']);
+        $this->assertFalse(TextColumn::new('name')->filterText()->filterBar(false)->toArray()['filterBar']);
+    }
+
     public function testEnumSugarFoldsControlAndFilter(): void
     {
         $spec = SelectColumn::new('status')->enum(ConfigTestStatus::class, required: true)->toArray();

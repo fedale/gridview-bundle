@@ -122,6 +122,9 @@ $columns = [
 ];
 ```
 
+With a column object it is `TextColumn::new('fullName')->filterText()->filterBar()`; `filterBar(false)`
+keeps a filter out of the bar that cards, lists and boards show on their own.
+
 **The `{filterBar}` section can live anywhere on the page**, with whatever CSS you
 like — including outside the grid itself (e.g. a page sidebar). The form and the
 `<turbo-frame>` do **not** need to wrap the whole page: the filterBar widgets are

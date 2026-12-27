@@ -1323,6 +1323,11 @@ turbo-frame[busy]>[data-gridview] {
     font-variant-numeric: tabular-nums;
 }
 
+// Under its label in a card there is no column of figures to line up with.
+[data-gridview] .gv-card__value .gv-num {
+    text-align: start;
+}
+
 // Image
 [data-gridview] .gv-img {
     max-height: var(--gv-img-max-h, 40px);
@@ -2001,6 +2006,116 @@ turbo-frame[busy]>[data-gridview] {
     grid-column: 1 / -1;
     text-align: center;
     color: var(--gv-color-text-muted);
+}
+
+// ── Board renderer ────────────────────────────────────────────────
+// Lanes side by side (renderer: 'board'), scrolling sideways when they don't
+// fit. The cards are the card renderer's own. --gv-lane-width tunes the lanes,
+// per grid through renderer.map.board.laneWidth.
+[data-gridview] .gv-board {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--gv-card-gap);
+    overflow-x: auto;
+    padding-block-end: .5rem;
+
+    &:focus-visible {
+        outline: 2px solid var(--gv-color-primary);
+        outline-offset: 2px;
+    }
+}
+
+[data-gridview] .gv-board__outside {
+    margin: 0 0 .75rem;
+    padding: .5rem .75rem;
+    color: var(--gv-info-color);
+    background: var(--gv-info-bg);
+    border: 1px solid var(--gv-info-border);
+    border-radius: var(--gv-radius);
+}
+
+[data-gridview] .gv-lane {
+    flex: 1 0 var(--gv-lane-width);
+    box-sizing: border-box;
+    // A lane never outgrows a narrow screen: the next one still peeks in.
+    max-width: min(28rem, 85vw);
+    min-width: 0;
+    padding: .75rem;
+    background: var(--gv-lane-bg);
+    border: 1px solid var(--gv-card-border);
+    border-radius: var(--gv-card-radius);
+}
+
+[data-gridview] .gv-lane__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .25rem .5rem;
+    margin-block-end: .75rem;
+}
+
+[data-gridview] .gv-lane__title {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
+[data-gridview] .gv-lane__count,
+[data-gridview] .gv-lane__empty {
+    color: var(--gv-color-text-muted);
+    font-size: .875rem;
+}
+
+[data-gridview] .gv-lane__empty {
+    margin: 0;
+    text-align: center;
+}
+
+[data-gridview] .gv-lane__totals {
+    flex: 1 0 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 .75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--gv-color-text);
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+[data-gridview] .gv-lane__cards {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+}
+
+[data-gridview] .gv-lane__more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    padding: .4rem .9rem;
+    cursor: pointer;
+    color: var(--gv-color-text);
+    background: var(--gv-color-bg);
+    border: 1px solid var(--gv-table-border);
+    border-radius: var(--gv-radius);
+    font: inherit;
+
+    &:hover {
+        background: var(--gv-color-bg-hover);
+    }
+
+    &.gv-lane__more--loading {
+        opacity: .7;
+        cursor: progress;
+
+        .gv-infinite-spinner {
+            display: inline-block;
+        }
+    }
 }
 
 // ── View switcher ─────────────────────────────────────────────────

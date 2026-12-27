@@ -261,18 +261,19 @@ the same regions (`container → shell`, the table `class` → `dataview`,
 ### Choosing the data renderer
 
 The `dataview` region is renderer-agnostic. `display.renderer.default` picks the
-strategy template `sections/dataview/{renderer}.html.twig`. Three renderers ship built-in:
+strategy template `sections/dataview/{renderer}.html.twig`. Four renderers ship built-in:
 
 | Renderer | Markup | Internals |
 |----------|--------|-----------|
 | `table` (default) | `<table>` | `sections/dataview/table/{thead,filter,tbody,tfoot,empty,_rows}.html.twig` |
 | `list` | `<ul class="gv-list">` of `<li>` items | `sections/dataview/list/{_item,empty}.html.twig` |
 | `card` | responsive CSS-grid of `<article class="gv-card">` boxes | `sections/dataview/card/{_item,empty}.html.twig` |
+| `board` | lanes side by side, a card per record | `sections/dataview/board/_cards.html.twig`, with the card's `_item` |
 
 ```php
 protected function viewConfig(): array
 {
-    // 'table' (default) | 'list' | 'card'
+    // 'table' (default) | 'list' | 'card' ('board' needs options: see below)
     return ['options' => ['display' => ['renderer' => ['default' => 'card']]]];
 }
 ```
@@ -319,6 +320,59 @@ protected function viewConfig(): array
     ];
 }
 ```
+
+#### Board (lanes by the values of a field)
+
+The `board` renderer lays the records out in **lanes**, one per value of a field: deals by stage,
+tickets by state. It's another view of the same grid, so filters, search and sort apply to it, and
+`{viewSwitcher}` can offer it next to the table.
+
+```php
+protected function viewConfig(): array
+{
+    return [
+        'options' => [
+            'display' => [
+                'renderer' => [
+                    'default' => 'board',
+                    'map' => [
+                        'board' => [
+                            'laneField' => 'stage',        // required: the attribute that makes the lanes
+                            'lanes' => [                   // required: in display order
+                                ['value' => 'new', 'label' => 'New'],
+                                ['value' => 'proposal', 'label' => 'Proposal', 'tone' => 'warning'],
+                                ['value' => 'won', 'label' => 'Won', 'tone' => 'success'],
+                            ],
+                            'laneSize'   => 20,            // cards read at a time in each lane (default 20)
+                            'laneWidth'  => '18rem',       // → --gv-lane-width
+                            'titleField' => 'name',        // as in `card`; `template` works too
+                        ],
+                        'table' => [],
+                    ],
+                ],
+            ],
+        ],
+    ];
+}
+```
+
+`tone` is `neutral`, `info`, `success`, `warning` or `danger`. A lane can also be its bare value
+(`'won'`), which is then its label. Labels are shown as given: translate them yourself.
+
+- **Each lane reads its own cards**, `laneSize` at a time, with its own count and "Load more". A
+  page of the whole grid would show whatever lanes its rows happen to have.
+- **The cards** are the card renderer's, without the lane field, which the heading already says.
+  Choose the other fields per view with `onlyInViews('board')` / `hideInViews('board')`.
+- **Records in no lane** (no value, or one you don't list) are counted in a notice above the board.
+- **`{pagination}`, `{pageSize}` and `{columnVisibility}`** render nothing, and `{resultsSummary}`
+  shows the total. The export still holds every row of the filters.
+- **Only a data-source grid can be a board**: see
+  [Feeding a grid from a custom data source](14_extending.md#lanes-of-a-board). On an entity or JSON
+  grid the switcher leaves the board out, and a board set as the default falls back to the first
+  other renderer.
+- **It's read-only**: cards can't be moved from lane to lane.
+
+A board without `laneField` or `lanes` throws, since there's nothing it could draw.
 
 #### Custom item template (full control over the layout)
 

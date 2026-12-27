@@ -170,6 +170,12 @@
         "name": "gridview-color",
         "fetch": "lazy",
         "enabled": true
+      },
+      "board": {
+        "main": "controllers/gridview-board_controller.js",
+        "name": "gridview-board",
+        "fetch": "lazy",
+        "enabled": true
       }
     },
     "importmap": {

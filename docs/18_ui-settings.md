@@ -8,7 +8,8 @@ code or YAML:
 - **global** values apply to every grid;
 - **per-grid** values override the global ones for a single grid.
 
-The bundle ships one setting, the **default renderer** (table / cards / list). New settings
+The bundle ships one setting, the **default renderer** (table / cards / list, and the board on the
+grids that have one). New settings
 are one PHP class each (see [Adding a setting](#adding-a-setting)).
 
 ## Precedence

@@ -4,8 +4,11 @@
    grid.results.filtered / grid.results.empty) — swap those to change the
    copy, or override display.layout.templates.resultsSummary for a
    structurally different widget. Skipped in infinite-scroll mode, which
-   already shows its own count next to the load-more button. #}
-{% if gridview.options.behavior.pagination.mode|default('numeric') != 'infinite' %}
+   already shows its own count next to the load-more button. A board has no
+   page, so it shows the total alone. #}
+{% if gridview.renderer == 'board' %}
+    <div class="gv-results-summary">{{ 'pagination.results'|trans({'%total%': pagination.totalCount}, 'GridviewBundle') }}</div>
+{% elseif gridview.options.behavior.pagination.mode|default('numeric') != 'infinite' %}
     <div class="gv-results-summary">
         {% if pagination.totalCount == 0 %}
             {{ 'grid.results.empty'|trans({}, 'GridviewBundle') }}

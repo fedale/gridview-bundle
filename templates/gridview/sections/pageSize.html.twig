@@ -1,8 +1,9 @@
 {# Page-size selector: rendered only when the DataProvider declares
    `pagination.pageSizeOptions`. Reuses the generic gridview-page-jump Stimulus
    controller: each <option>'s value is the full URL (with `per-page` updated and
-   the page reset), so there's no need to rebuild the query on the JS side. #}
-{% if pagination.pageSizeOptions is not empty %}
+   the page reset), so there's no need to rebuild the query on the JS side.
+   Not on a board, whose lanes have a size of their own (`laneSize`). #}
+{% if gridview.renderer != 'board' and pagination.pageSizeOptions is not empty %}
     {% set _currentRoute = app.request.attributes.get('_route') %}
     {% set turboAction   = gridview.options.behavior.useTurbo %}
     <div class="gv-page-size"

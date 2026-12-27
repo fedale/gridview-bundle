@@ -24,11 +24,37 @@ final class GridOptionsSchema
 {
     public const CRUD_MODES = ['modal', 'page', 'custom'];
 
+    /** The tones the badges have a style for (gv-badge--tone-*); neutral is the default look. */
+    public const LANE_TONES = ['neutral', 'info', 'success', 'warning', 'danger'];
+
     private static ?SchemaNode $schema = null;
 
     public static function get(): SchemaNode
     {
         return self::$schema ??= self::build();
+    }
+
+    /**
+     * The one renderer whose bag is checked: without its lanes a board can't be
+     * drawn, while the other bags only tune how a renderer looks.
+     */
+    private static function board(): SchemaNode
+    {
+        return SchemaNode::struct([
+            'laneField'  => SchemaNode::string()->describe('The attribute whose values make the lanes. Required.'),
+            'lanes'      => SchemaNode::listOf(SchemaNode::anyOf(
+                SchemaNode::string(),
+                SchemaNode::struct([
+                    'value' => SchemaNode::anyOf(SchemaNode::string(), SchemaNode::int()),
+                    'label' => SchemaNode::string(),
+                    'tone'  => SchemaNode::enum(self::LANE_TONES)->nullable(),
+                ]),
+            ))->describe('The lanes in display order: a value, or {value, label, tone}. Required.'),
+            'laneSize'   => SchemaNode::int()->describe('Cards read at a time in each lane.'),
+            'laneWidth'  => SchemaNode::string()->describe('Width of a lane, as a CSS length.'),
+            'titleField' => SchemaNode::string()->nullable()->describe('The column that heads each card, without its label.'),
+            'template'   => SchemaNode::string()->nullable()->describe('Twig template of a card.'),
+        ]);
     }
 
     private static function build(): SchemaNode
@@ -60,8 +86,8 @@ final class GridOptionsSchema
         $renderer = SchemaNode::anyOf(
             SchemaNode::string()->describe('Shorthand for renderer.default.'),
             SchemaNode::struct([
-                'default' => $nullableString->describe('The active renderer (table, list, card, …).'),
-                'map'     => SchemaNode::mapOf(SchemaNode::any())
+                'default' => $nullableString->describe('The active renderer (table, list, card, board, …).'),
+                'map'     => SchemaNode::struct(['board' => self::board()], SchemaNode::any())
                     ->describe('Renderers offered by {viewSwitcher}, keyed by name; each value is that renderer\'s option bag.'),
             ]),
         );

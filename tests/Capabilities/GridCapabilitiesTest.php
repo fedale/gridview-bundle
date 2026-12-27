@@ -43,7 +43,7 @@ class GridCapabilitiesTest extends TestCase
         $this->assertSame(['csv', 'json'], array_column($data['exportFormats'], 'key'));
         $this->assertSame(['bootstrap5', 'brand', 'default', 'tailwind'], $data['themes']);
         $this->assertSame(['infinite', 'numeric'], $data['paginationModes']);
-        $this->assertSame(['card', 'list', 'table'], $data['renderers']);
+        $this->assertSame(['board', 'card', 'list', 'table'], $data['renderers']);
         $this->assertSame('{heading} {toolbar}', $data['layout']['regions']['header']);
         $this->assertArrayNotHasKey('templates', $data['layout']['regions']);
         $this->assertContains('globalSearch', $data['layout']['blocks']);
@@ -55,7 +55,7 @@ class GridCapabilitiesTest extends TestCase
         $tester = new CommandTester(new CapabilitiesCommand($this->capabilities()));
 
         $this->assertSame(Command::SUCCESS, $tester->execute(['section' => 'renderers']));
-        $this->assertSame(['card', 'list', 'table'], json_decode($tester->getDisplay(), true));
+        $this->assertSame(['board', 'card', 'list', 'table'], json_decode($tester->getDisplay(), true));
     }
 
     public function testCommandRejectsAnUnknownSection(): void
