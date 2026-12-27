@@ -18,6 +18,8 @@ rather than on the concrete classes:
 | `GridDataSourceInterface` | `Fedale\GridviewBundle\Contract` | ✓ |
 | `FilterCriteriaBuilderInterface` | `Fedale\GridviewBundle\Contract` | ✓ |
 | `ColumnAwareDataProviderInterface` | `Fedale\GridviewBundle\Contract` | ✓ |
+| `LaneCapableInterface` | `Fedale\GridviewBundle\Contract` | ✓ |
+| `LaneSummaryInterface` | `Fedale\GridviewBundle\Contract` | ✓ |
 
 > **Upgrading from 1.3.0 or earlier.** `PaginationInterface` now declares
 > `getDefaultPageSize(): int`, the page size a data provider falls back to when
@@ -591,6 +593,40 @@ final class RecordGridController extends AbstractController
 The rows reach column callbacks as arrays. To show a select field's label while the source returns
 its stored value, map it in the column's value callback: filters and sort keep working on the
 stored value.
+
+### Lanes of a board
+
+A data-source grid can use the [`board` renderer](05_layout.md#board-lanes-by-the-values-of-a-field)
+with no change to the source: each lane is the grid's own `GridQuery` plus an `Eq` criterion on the
+lane field, sent to `count()` and, when the lane has records, to `fetch()`.
+
+Implement `LaneSummaryInterface` too, and one query counts every lane; it can bring totals as well:
+
+```php
+use Fedale\GridviewBundle\Board\LaneSummary;
+use Fedale\GridviewBundle\Contract\GridDataSourceInterface;
+use Fedale\GridviewBundle\Contract\LaneSummaryInterface;
+use Fedale\GridviewBundle\DataSource\GridQuery;
+
+final class DealSource implements GridDataSourceInterface, LaneSummaryInterface
+{
+    public function summarizeLanes(GridQuery $query, string $laneField, array $lanes): array
+    {
+        // GROUP BY the lane field and the currency, on the same filtered rows as count().
+        return [
+            'new' => new LaneSummary(18, ['€40,000', '$2,300']),
+            'won' => new LaneSummary(6, ['€9,100']),
+            // A lane left out holds no records.
+        ];
+    }
+}
+```
+
+The totals are texts, shown one after another: the bundle never adds them up, so amounts in different
+currencies stay apart. What to total is up to the source; a grid can say it through its `model`, which
+arrives in `GridQuery::$source`. Whitelist `$laneField` as you do every other attribute.
+
+A data provider of your own offers the board by implementing `LaneCapableInterface`.
 
 ### What a data-source grid doesn't do
 

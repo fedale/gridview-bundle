@@ -278,7 +278,7 @@ protected function buildColumns(): array
 }
 ```
 
-The names are renderer keys — `table`, `card`, `list`, or any custom strategy you
+The names are renderer keys — `table`, `card`, `list`, `board`, or any custom strategy you
 mapped in `display.renderer.map` (see
 [Choosing the data renderer](05_layout.md#choosing-the-data-renderer)). A name
 listed in both wins as a *hide*.

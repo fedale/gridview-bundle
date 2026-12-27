@@ -2,6 +2,7 @@
 
 namespace Fedale\GridviewBundle\Grid\State;
 
+use Fedale\GridviewBundle\Board\BoardConfig;
 use Symfony\Component\HttpFoundation\Request;
 
 class GridviewUrlState
@@ -128,6 +129,21 @@ class GridviewUrlState
     public function withPage(int $page): array
     {
         return array_merge($this->toArray(), [$this->pageParam => $page]);
+    }
+
+    /**
+     * Parameters for the next cards of a board's lane. The view is always named,
+     * so the answer is a lane even if the default view changes meanwhile.
+     *
+     * @return array<string, mixed>
+     */
+    public function withLane(string $lane, int $page): array
+    {
+        return array_merge($this->toArray(), [
+            $this->viewParam => BoardConfig::RENDERER,
+            $this->pageParam => $page,
+            '_lane'          => $lane,
+        ]);
     }
 
     /** Parameters for the page-size selector — resets the page */

@@ -287,7 +287,7 @@
                                                 "string",
                                                 "null"
                                             ],
-                                            "description": "The active renderer (table, list, card, …).",
+                                            "description": "The active renderer (table, list, card, board, …).",
                                             "default": "table"
                                         },
                                         "map": {

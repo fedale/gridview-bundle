@@ -169,4 +169,8 @@
   --gv-card-radius:         var(--gv-radius);
   --gv-card-padding:        1rem;
   --gv-card-shadow:         0 1px 3px var(--gv-color-shadow);
+
+  // ── Board renderer ──────────────────────────────────────────────
+  --gv-lane-width:          18rem;
+  --gv-lane-bg:             var(--gv-color-bg-subtle);
 }

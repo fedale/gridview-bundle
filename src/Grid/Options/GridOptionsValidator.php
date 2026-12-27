@@ -2,6 +2,7 @@
 
 namespace Fedale\GridviewBundle\Grid\Options;
 
+use Fedale\GridviewBundle\Board\BoardConfig;
 use Fedale\GridviewBundle\Exception\InvalidGridOptionsException;
 use Fedale\GridviewBundle\Grid\GridviewConfigRegistry;
 use Fedale\GridviewBundle\Grid\TemplateCatalog;
@@ -237,6 +238,8 @@ class GridOptionsValidator
 
         $this->checkRenderers($display['renderer'] ?? null, $violations);
 
+        $this->checkBoard($display['renderer'] ?? null, $violations);
+
         $mode = $options['behavior']['pagination']['mode'] ?? null;
         if ($this->paginators !== null && \is_string($mode) && !$this->paginators->has($mode)) {
             $violations[] = new OptionViolation('behavior.pagination.mode', $this->unknownName(
@@ -285,6 +288,33 @@ class GridOptionsValidator
                     'Built-in renderers',
                 ));
             }
+        }
+    }
+
+    /**
+     * What the shape can't tell: that a board has the options it can't do without.
+     *
+     * @param list<OptionViolation> $violations
+     */
+    private function checkBoard(mixed $renderer, array &$violations): void
+    {
+        $default = \is_array($renderer) ? ($renderer['default'] ?? null) : $renderer;
+        $bag = \is_array($renderer) && \is_array($renderer['map'] ?? null) ? ($renderer['map'][BoardConfig::RENDERER] ?? null) : null;
+        if ($default !== BoardConfig::RENDERER && $bag === null) {
+            return;
+        }
+
+        $path = 'display.renderer.map.' . BoardConfig::RENDERER;
+        foreach ($violations as $violation) {
+            // The shape is already reported there; it would only be said twice.
+            if (str_starts_with($violation->path, $path)) {
+                return;
+            }
+        }
+        try {
+            BoardConfig::fromArray(\is_array($bag) ? $bag : []);
+        } catch (\InvalidArgumentException $e) {
+            $violations[] = new OptionViolation($path, $e->getMessage());
         }
     }
 

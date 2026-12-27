@@ -135,6 +135,21 @@ class GridOptionsValidatorTest extends TestCase
         $this->assertStringContainsString('Unknown renderer "grid"', $violations['display.renderer']);
     }
 
+    public function testABoardIsChecked(): void
+    {
+        $board = static fn(array $bag): array => ['display' => ['renderer' => ['map' => ['table' => [], 'board' => $bag]]]];
+
+        $this->assertSame([], $this->violations($board([
+            'laneField' => 'stage',
+            'lanes' => ['new', ['value' => 'won', 'label' => 'Won', 'tone' => 'success']],
+            'laneSize' => 10,
+        ])));
+        $this->assertStringContainsString('needs "lanes"', $this->violations($board(['laneField' => 'stage']))['display.renderer.map.board']);
+        $this->assertStringContainsString('Did you mean "laneField"?', $this->violations($board(['laneFeld' => 'stage']))['display.renderer.map.board.laneFeld']);
+        // The shorthand names a board and can't say its lanes.
+        $this->assertArrayHasKey('display.renderer.map.board', $this->violations(['display' => ['renderer' => 'board']]));
+    }
+
     public function testUnknownLayoutTokensAreReported(): void
     {
         $violations = $this->violations(['display' => ['layout' => [

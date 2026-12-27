@@ -1,0 +1,18 @@
+{# A page of a lane's cards, then its "Load more" when there are others. Also the
+   whole answer to `?_lane=`: gridview-board puts it in place of the button.
+   Expects `gridview` and `lane`. Per-card template: `renderer.map.board.template`,
+   with the context a card's template gets. #}
+{% set boardOpts = gridview.rendererOptions('board') %}
+{% set boardItem = boardOpts.template|default('@FedaleGridview/gridview/sections/dataview/card/_item.html.twig') %}
+{% for row in lane.rows %}
+    {# The lane already says the value of its field: the cards don't repeat it. #}
+    {% include boardItem with {'rowIndex': loop.index0, 'titleField': boardOpts.titleField|default(null), 'omitField': boardOpts.laneField} %}
+{% endfor %}
+{% if lane.nextPage is not null %}
+<button type="button" class="gv-lane__more"
+        data-action="gridview-board#more"
+        data-gv-next-url="{{ path(app.request.attributes.get('_route'), gridview.urlState.withLane(lane.definition.value, lane.nextPage)) }}">
+    <span class="gv-infinite-spinner gv-spinner" aria-hidden="true"></span>
+    <span {{ gv_i18n('pagination.loadMore') }}>{{ 'pagination.loadMore'|trans({}, 'GridviewBundle') }}</span>
+</button>
+{% endif %}

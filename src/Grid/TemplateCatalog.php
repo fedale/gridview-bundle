@@ -43,7 +43,7 @@ class TemplateCatalog
     }
 
     /**
-     * Renderers shipped by the bundle (`table`, `list`, `card`).
+     * Renderers shipped by the bundle (`table`, `list`, `card`, `board`).
      *
      * @return list<string>
      */

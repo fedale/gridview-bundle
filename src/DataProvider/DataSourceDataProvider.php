@@ -3,10 +3,18 @@
 namespace Fedale\GridviewBundle\DataProvider;
 
 use Doctrine\Common\Collections\ArrayCollection;
+use Fedale\GridviewBundle\Board\Board;
+use Fedale\GridviewBundle\Board\BoardConfig;
+use Fedale\GridviewBundle\Board\Lane;
+use Fedale\GridviewBundle\Board\LaneDefinition;
+use Fedale\GridviewBundle\Board\LaneSummary;
 use Fedale\GridviewBundle\Contract\ColumnAwareDataProviderInterface;
 use Fedale\GridviewBundle\Contract\FilterCriteriaBuilderInterface;
 use Fedale\GridviewBundle\Contract\GridDataSourceInterface;
+use Fedale\GridviewBundle\Contract\LaneCapableInterface;
+use Fedale\GridviewBundle\Contract\LaneSummaryInterface;
 use Fedale\GridviewBundle\DataSource\FilterCriterion;
+use Fedale\GridviewBundle\DataSource\FilterOperator;
 use Fedale\GridviewBundle\DataSource\GridQuery;
 use Fedale\GridviewBundle\DataSource\SortDirection;
 use Fedale\GridviewBundle\DataSource\SortOrder;
@@ -30,7 +38,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * not a container service, so all of its state dies with the grid and there is
  * nothing to reset between requests.
  */
-class DataSourceDataProvider extends AbstractDataProvider implements ColumnAwareDataProviderInterface
+class DataSourceDataProvider extends AbstractDataProvider implements ColumnAwareDataProviderInterface, LaneCapableInterface
 {
     use ReadsFilterParamsTrait;
 
@@ -134,6 +142,53 @@ class DataSourceDataProvider extends AbstractDataProvider implements ColumnAware
         $this->lastQuery = $this->buildQuery()->withWindow(0, null);
 
         return $this->buildRows($this->dataSource->fetch($this->lastQuery), 0, 0);
+    }
+
+    public function getBoard(BoardConfig $config): Board
+    {
+        $query = $this->buildQuery();
+        $total = $this->dataSource->count($query);
+        $this->pagination->setTotalCount($total);
+
+        $summaries = $this->dataSource instanceof LaneSummaryInterface
+            ? $this->dataSource->summarizeLanes($query, $config->laneField, $config->values())
+            : null;
+
+        $lanes = [];
+        foreach ($config->lanes as $definition) {
+            $summary = $summaries === null ? null : ($summaries[$definition->value] ?? new LaneSummary(0));
+            $lanes[] = $this->buildLane($config, $definition, $query, 1, $summary);
+        }
+
+        // The profiler shows the board's query: the lanes only add their value to it.
+        $this->lastQuery = $query->withWindow(0, $config->laneSize);
+        $board = new Board($lanes, $total);
+        $this->models = $board->rows();
+
+        return $board;
+    }
+
+    public function getLane(BoardConfig $config, LaneDefinition $lane, int $page): Lane
+    {
+        return $this->buildLane($config, $lane, $this->buildQuery(), $page, null);
+    }
+
+    private function buildLane(BoardConfig $config, LaneDefinition $definition, GridQuery $query, int $page, ?LaneSummary $summary): Lane
+    {
+        $query = $query->withCriterion(new FilterCriterion($config->laneField, FilterOperator::Eq, $definition->value));
+        $size = $config->laneSize;
+        $count = $summary === null ? $this->dataSource->count($query) : $summary->count;
+
+        // Compared as pages: a page number typed in the URL can be too big to
+        // be multiplied into an offset.
+        $rows = new ArrayCollection();
+        if ($page <= intdiv($count + $size - 1, $size)) {
+            $offset = ($page - 1) * $size;
+            $this->lastQuery = $query->withWindow($offset, $size);
+            $rows = $this->buildRows($this->dataSource->fetch($this->lastQuery), $size, $offset);
+        }
+
+        return new Lane($definition, $count, $summary->totals ?? [], $rows, $page, $size);
     }
 
     /** How the current filters were applied (for the profiler). */

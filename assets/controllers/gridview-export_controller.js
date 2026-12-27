@@ -13,7 +13,7 @@ import { Controller } from '@hotwired/stimulus';
  * The markup is what the user is actually looking at (whatever wrote it), and
  * every renderer labels its cells the same way — `data-col-key` on the table's
  * header cells, on each card field, on each list field — so one query covers all
- * three. Hidden columns are left out; card and list items repeat their keys, so
+ * three (and the board, whose lane headings carry the lane field). Hidden columns are left out; card and list items repeat their keys, so
  * the first occurrence of each wins.
  */
 export default class extends Controller {

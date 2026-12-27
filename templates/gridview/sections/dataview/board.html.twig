@@ -1,0 +1,44 @@
+{# Board renderer strategy: the records in lanes, one per value of
+   `renderer.map.board.laneField`, each with its count, its totals (when the data
+   source gives them) and its own "Load more". The rows come lane by lane from
+   gridview.board, not from the page in `models`. Chrome (toolbar, filterBar)
+   lives outside the dataview and is unaffected. #}
+{% set boardOpts = gridview.rendererOptions('board') %}
+{% set board = gridview.board %}
+{% if board is null %}
+<div class="gv-cards" data-gv="{{ gridview.key }}">
+    {% include gridview.options.display.layout.templates.empty|default('@FedaleGridview/gridview/sections/dataview/card/empty.html.twig') %}
+</div>
+{% else %}
+{% if board.outside > 0 %}
+<p class="gv-board__outside" role="status">{{ 'board.outside'|trans({'%count%': board.outside}, 'GridviewBundle') }}</p>
+{% endif %}
+{# Focusable: the lanes scroll sideways, and a keyboard has to reach them. #}
+<div class="gv-board" data-gv="{{ gridview.key }}" data-controller="gridview-board"
+     role="region" tabindex="0" {{ gv_i18n_attr('view.board', 'aria-label') }} aria-label="{{ 'view.board'|trans({}, 'GridviewBundle') }}"
+     {%- if boardOpts.laneWidth is defined %} style="--gv-lane-width: {{ boardOpts.laneWidth }};"{% endif %}>
+    {% for lane in board.lanes %}
+    {% set laneId = 'gv-lane-' ~ gridview.key ~ '-' ~ loop.index %}
+    <section class="gv-lane" data-gv-lane="{{ lane.definition.value }}" aria-labelledby="{{ laneId }}">
+        <header class="gv-lane__header">
+            {# data-col-key: the heading is the one place the lane field shows, and the
+               export reads the columns on screen (see card/_item.html.twig). #}
+            <h3 class="gv-lane__title" id="{{ laneId }}" data-col-key="{{ boardOpts.laneField }}"><span class="gv-badge{{ lane.definition.tone ? ' gv-badge--tone-' ~ lane.definition.tone }}">{{ lane.definition.label }}</span></h3>
+            <span class="gv-lane__count" title="{{ 'pagination.results'|trans({'%total%': lane.count}, 'GridviewBundle') }}">{{ lane.count }}</span>
+            {% if lane.totals is not empty %}
+            <ul class="gv-lane__totals">
+                {% for total in lane.totals %}<li>{{ total }}</li>{% endfor %}
+            </ul>
+            {% endif %}
+        </header>
+        <div class="gv-lane__cards">
+            {% if lane.count == 0 %}
+            <p class="gv-lane__empty" {{ gv_i18n('board.empty') }}>{{ 'board.empty'|trans({}, 'GridviewBundle') }}</p>
+            {% else %}
+            {% include '@FedaleGridview/gridview/sections/dataview/board/_cards.html.twig' %}
+            {% endif %}
+        </div>
+    </section>
+    {% endfor %}
+</div>
+{% endif %}
