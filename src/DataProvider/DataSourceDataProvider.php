@@ -170,7 +170,13 @@ class DataSourceDataProvider extends AbstractDataProvider implements ColumnAware
 
     public function getLane(BoardConfig $config, LaneDefinition $lane, int $page): Lane
     {
-        return $this->buildLane($config, $lane, $this->buildQuery(), $page, null);
+        $query = $this->buildQuery();
+        // The first page comes with the heading of the lane, and so with its totals.
+        $summary = $page === 1 && $this->dataSource instanceof LaneSummaryInterface
+            ? ($this->dataSource->summarizeLanes($query, $config->laneField, [$lane->value])[$lane->value] ?? new LaneSummary(0))
+            : null;
+
+        return $this->buildLane($config, $lane, $query, $page, $summary);
     }
 
     private function buildLane(BoardConfig $config, LaneDefinition $definition, GridQuery $query, int $page, ?LaneSummary $summary): Lane
@@ -188,7 +194,7 @@ class DataSourceDataProvider extends AbstractDataProvider implements ColumnAware
             $rows = $this->buildRows($this->dataSource->fetch($this->lastQuery), $size, $offset);
         }
 
-        return new Lane($definition, $count, $summary->totals ?? [], $rows, $page, $size);
+        return new Lane($definition, $count, $summary->totals ?? [], $rows, $page, $size, $config->position($definition));
     }
 
     /** How the current filters were applied (for the profiler). */

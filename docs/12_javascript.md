@@ -329,11 +329,25 @@ URL), `param` (`String`, the query parameter carrying the deciding value).
 
 ## `gridview-board`
 
-The "Load more" of a [board's](05_layout.md#board-lanes-by-the-values-of-a-field) lanes: fetches the
-next cards from the grid's own URL (`?_lane=<value>&page=<n>`) as an HTML fragment and puts them in
-the button's place. Works with `useTurbo` off too. Dispatches `gridview:rows-appended` on `window`.
+The lanes of a [board](05_layout.md#board-lanes-by-the-values-of-a-field). Works with `useTurbo` off
+too.
 
-**Connects to:** `.gv-board` (auto-applied by the bundle).
+- **Load more** fetches the next cards from the grid's own URL (`?_lane=<value>&page=<n>`) as an HTML
+  fragment and puts them in the button's place.
+- **Moving a card**, by dragging it or from its "Move to…" menu, when the board has a
+  [`move` URL](05_layout.md#moving-cards-from-lane-to-lane). The card moves at once and goes back if
+  the host refuses. After a move, both lanes are read again (`?_lane=<value>` without a page is the
+  whole lane).
+
+Dispatches `gridview:rows-appended` on `window` after either.
+
+**Connects to:** `.gv-board-area`, around the board (auto-applied by the bundle).
+
+**Targets:** `lane`, `refusal` (why a move was refused), `status` (that one was made, for screen
+readers).
+
+**Values:** `moveUrl` (`String`; empty when the cards don't move), `token` (`String`, sent as
+`_token`).
 
 ---
 

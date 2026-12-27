@@ -132,8 +132,8 @@ class GridviewUrlState
     }
 
     /**
-     * Parameters for the next cards of a board's lane. The view is always named,
-     * so the answer is a lane even if the default view changes meanwhile.
+     * Parameters for a lane of a board: the whole of it at page 1, its next cards
+     * past that. The view is always named, so the answer is a lane even if the default view changes meanwhile.
      *
      * @return array<string, mixed>
      */

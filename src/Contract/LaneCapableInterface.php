@@ -20,6 +20,6 @@ interface LaneCapableInterface
     /** Every lane with its first page. */
     public function getBoard(BoardConfig $config): Board;
 
-    /** One lane, at a page of it (1-based); a page past the last has no rows. */
+    /** One lane, at a page of it (1-based; the first with its totals); a page past the last has no rows. */
     public function getLane(BoardConfig $config, LaneDefinition $lane, int $page): Lane;
 }

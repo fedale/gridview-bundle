@@ -23,6 +23,17 @@ class BoardConfigTest extends TestCase
         $this->assertNull($config->lane('lost'));
     }
 
+    public function testTheCardsMoveOnlyWithAUrlToPostTo(): void
+    {
+        $options = ['laneField' => 'stage', 'lanes' => ['new', 'won']];
+        $still = BoardConfig::fromArray($options);
+        $moving = BoardConfig::fromArray($options + ['move' => ['url' => '/move', 'token' => 'abc']]);
+
+        $this->assertNull($still->moveUrl);
+        $this->assertSame(['/move', 'abc'], [$moving->moveUrl, $moving->moveToken]);
+        $this->assertNull(BoardConfig::fromArray($options + ['move' => ['url' => '/move']])->moveToken);
+    }
+
     /**
      * @dataProvider mistakes
      *
@@ -42,6 +53,8 @@ class BoardConfigTest extends TestCase
         yield 'no lanes' => [['laneField' => 'stage', 'lanes' => []], 'needs "lanes"'];
         yield 'a lane without a value' => [['laneField' => 'stage', 'lanes' => [['label' => 'New']]], 'needs a "value"'];
         yield 'a lane twice' => [['laneField' => 'stage', 'lanes' => ['1', ['value' => 1]]], 'declares the lane "1" twice'];
+        yield 'a move without a URL' => [['laneField' => 'stage', 'lanes' => ['new'], 'move' => ['token' => 'x']], 'The "move"'];
+        yield 'a move that is only a URL' => [['laneField' => 'stage', 'lanes' => ['new'], 'move' => '/move'], 'The "move"'];
         yield 'an empty page' => [['laneField' => 'stage', 'lanes' => ['new'], 'laneSize' => 0], '"laneSize"'];
     }
 }

@@ -346,6 +346,7 @@ protected function viewConfig(): array
                             'laneSize'   => 20,            // cards read at a time in each lane (default 20)
                             'laneWidth'  => '18rem',       // → --gv-lane-width
                             'titleField' => 'name',        // as in `card`; `template` works too
+                            // 'move' => ['url' => …],     // lets the cards change lane: see below
                         ],
                         'table' => [],
                     ],
@@ -370,9 +371,70 @@ protected function viewConfig(): array
   [Feeding a grid from a custom data source](14_extending.md#lanes-of-a-board). On an entity or JSON
   grid the switcher leaves the board out, and a board set as the default falls back to the first
   other renderer.
-- **It's read-only**: cards can't be moved from lane to lane.
+- **It's read-only** until you set `move`: see below.
 
 A board without `laneField` or `lanes` throws, since there's nothing it could draw.
+
+##### Moving cards from lane to lane
+
+With a `move` URL, a card goes to another lane by dragging it, or from its **Move to…** menu, which
+also works with a keyboard and on a touch screen:
+
+```php
+'board' => [
+    // …
+    'move' => [
+        'url'   => $this->generateUrl('deal_move'),
+        'token' => $this->container->get('security.csrf.token_manager')->getToken('deal_move')->getValue(),
+    ],
+],
+```
+
+The bundle doesn't write anything: your URL receives a `POST` with `id` (the record's identifier),
+`from` and `to` (the values of the lanes) and `_token` (when you gave one), and its answer decides:
+
+| Answer | What the board does |
+|--------|---------------------|
+| `204` | The card stays in its new lane, and both lanes are read again: counts, totals and order |
+| `422` with `{"message": "…"}` | The card goes back, and the message shows above the board |
+| `409`, with a `message` or without | The same, and every lane is read again: use it when the record is no longer in `from` |
+| `200` with HTML | A form to fill in before the move, in a dialog |
+| Anything else | The card goes back, with a generic message |
+
+```php
+#[Route('/deals/move', name: 'deal_move', methods: ['POST'])]
+public function move(Request $request, DealRepository $deals, EntityManagerInterface $em): Response
+{
+    if (!$this->isCsrfTokenValid('deal_move', $request->request->getString('_token'))) {
+        return $this->json(['message' => 'Reload the page and try again.'], 422);
+    }
+    $deal = $deals->find($request->request->getString('id')) ?? throw $this->createNotFoundException();
+    $this->denyAccessUnlessGranted('EDIT', $deal);
+    if ($deal->getStage() !== $request->request->getString('from')) {
+        return $this->json(['message' => 'This deal has already been moved.'], 409);
+    }
+    // Check `to` as you would any input: it comes from the browser.
+    if (!$deal->canMoveTo($request->request->getString('to'))) {
+        return $this->json(['message' => 'A deal can be won only from a proposal.'], 422);
+    }
+    $deal->setStage($request->request->getString('to'));
+    $em->flush();
+
+    return new Response(status: 204);
+}
+```
+
+**A form in between.** When a move needs something more, such as the reason a deal was lost, answer
+`200` with the HTML of a form. It's posted to its own `action`, or to the move URL without one, along
+with the `id`, `from`, `to` and `_token` of the move, and that answer is read as above. Send the form
+again with status `422` to show its errors. A `422` with a JSON message shows it above the form.
+Closing the dialog puts the card back; give a button of yours `data-gv-cancel` to do the same.
+
+- **One move at a time** per board: the next waits for the answer.
+- **A card without an identifier** (`Row::getIdentifier()` is `null`) doesn't move.
+- **Don't offer what isn't allowed**: leave `move` out for users who can't change the records. The URL
+  has to check it anyway.
+- **The order inside a lane** is the grid's sort. A card can't be placed between two others.
 
 #### Custom item template (full control over the layout)
 
