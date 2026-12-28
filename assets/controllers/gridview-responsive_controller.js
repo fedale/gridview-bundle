@@ -22,7 +22,15 @@ export default class extends Controller {
 
     connect() {
         this._frame = null;
-        this._ro = new ResizeObserver(() => this._schedule());
+        // The width alone decides what fits. A detail row changes the height, and
+        // answering to that would fold the row again as soon as it opens.
+        this._width = null;
+        this._ro = new ResizeObserver(([entry]) => {
+            const width = entry.contentRect.width;
+            if (width === this._width) return;
+            this._width = width;
+            this._schedule();
+        });
         if (this.hasWrapTarget) this._ro.observe(this.element);
         // Rows appended by infinite scroll aren't collapsed yet — re-run after append.
         this._onRowsAppended = (e) => {
@@ -59,7 +67,10 @@ export default class extends Controller {
         const table = this._table();
         if (!wrap || !table) return;
 
-        // 1. Reset to the fully-expanded state before measuring.
+        // 1. Reset to the fully-expanded state before measuring. The rows open now
+        //    are opened again at the end: the width also changes when a page scrollbar
+        //    appears, and infinite scroll runs this at every append.
+        const open = [...table.querySelectorAll('.gv-resp-toggle[aria-expanded="true"]')];
         this._closeAllDetails();
         table.querySelectorAll('.gv-resp-collapsed').forEach(el => el.classList.remove('gv-resp-collapsed'));
         wrap.classList.remove('gv-has-collapsed');
@@ -80,6 +91,7 @@ export default class extends Controller {
         }
 
         if (collapsed > 0) wrap.classList.add('gv-has-collapsed');
+        open.forEach(btn => this._open(table, btn));
     }
 
     _overflows(wrap, table) {
@@ -109,6 +121,12 @@ export default class extends Controller {
             return;
         }
 
+        this._open(table, btn);
+    }
+
+    /** Add the detail row under the button's row; nothing when no column is folded. */
+    _open(table, btn) {
+        const row = btn.closest('tr');
         const items = this._collapsedFor(table, row);
         if (items.length === 0) return;
 
@@ -129,9 +147,14 @@ export default class extends Controller {
     /** Label/value pairs for the columns collapsed in this row (skips user-hidden). */
     _collapsedFor(table, row) {
         const out = [];
+        // The filters are a second row of <th> with the same columns: each column counts
+        // once, from its first cell, the one with the label.
+        const seen = new Set();
         table.querySelectorAll('thead th.gv-resp-collapsed[data-col]').forEach(th => {
-            if (this._userHidden(th)) return;
             const col = th.dataset.col;
+            if (seen.has(col)) return;
+            seen.add(col);
+            if (this._userHidden(th)) return;
             const cell = row.querySelector(`[data-col="${col}"]`);
             const label = th.querySelector('.gv-th__label')?.textContent.trim() || th.textContent.trim();
             out.push({ label, value: cell ? cell.innerHTML : '' });
