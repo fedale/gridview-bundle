@@ -13,8 +13,8 @@ use Fedale\SettingBundle\Scoped\SettingDefinitionRegistry;
  * the settings UI, on top of fedale/setting-bundle's scoped settings.
  *
  * Precedence, lowest to highest: bundle/YAML defaults < controller viewConfig()
- * < global UI setting < per-grid UI setting, the current tenant's values before
- * the platform's (tenant 0) ones. The `?view=` query parameter still overrides
+ * < global UI setting < per-grid UI setting < the values the code pins on the
+ * grid, the current tenant's values before the platform's (tenant 0) ones. The `?view=` query parameter still overrides
  * the renderer at request time (see Gridview::getRenderer()). A value the grid
  * cannot honour ({@see UiSettingInterface::isApplicable()}) is skipped and the
  * next scope is tried.
@@ -109,28 +109,50 @@ class UiSettingsResolver
     }
 
     /**
-     * Writes the effective UI settings of grid $gridId into $options, the grid's
+     * Writes the effective UI settings of a grid into $options, the grid's
      * options already merged from YAML and the controller.
      *
+     * @param string|null          $scope   the scope the values are read from, usually the grid id;
+     *                                      null reads none, not even the global ones
      * @param array<string, mixed> $options
+     * @param array<string, mixed> $pinned  setting key => value that wins over the stored ones; one
+     *                                      the grid can't honour gives way to them
      *
      * @return array<string, mixed>
+     *
+     * @throws \InvalidArgumentException when a pinned key is not a declared setting
      */
-    public function apply(string $gridId, array $options): array
+    public function apply(?string $scope, array $options, array $pinned = []): array
     {
         $settings = $this->settings();
-        if ($settings === [] || !$this->isEnabled()) {
-            return $options;
+        $unknown = array_diff_key($pinned, $settings);
+        if ($unknown !== []) {
+            throw new \InvalidArgumentException(sprintf('Unknown UI settings pinned on a grid: "%s". Known settings: "%s".', implode('", "', array_keys($unknown)), implode('", "', array_keys($settings))));
         }
 
-        $chain = new ScopeChain([self::scope($gridId), Scope::global()]);
         // The grid's options are the context of isApplicable(): a value the grid
         // can't honour (e.g. its renderer map changed since) falls through to
-        // the next scope.
-        foreach ($this->resolver->resolve(self::NAMESPACE, $chain, $options) as $key => $resolved) {
-            if (isset($settings[$key])) {
-                $options = self::setPath($options, $settings[$key]->optionPath(), $resolved->value);
+        // the next scope. They are read before any setting is written, so the
+        // order of the settings never decides which ones apply.
+        $context = $options;
+        $values = [];
+        if ($scope !== null && $settings !== [] && $this->isEnabled()) {
+            $chain = new ScopeChain([self::scope($scope), Scope::global()]);
+            foreach ($this->resolver->resolve(self::NAMESPACE, $chain, $context) as $key => $resolved) {
+                $values[$key] = $resolved->value;
             }
+        }
+        foreach ($pinned as $key => $value) {
+            if ($settings[$key]->isApplicable($value, $context)) {
+                $values[$key] = $value;
+            }
+        }
+
+        foreach (array_intersect_key($values, $settings) as $key => $value) {
+            $setting = $settings[$key];
+            $options = $setting instanceof UiSettingApplierInterface
+                ? $setting->apply($options, $value)
+                : self::setPath($options, $setting->optionPath(), $value);
         }
 
         return $options;

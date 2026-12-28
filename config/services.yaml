@@ -411,7 +411,7 @@ services:
 
     # End-user UI settings (global + per grid) applied over each grid's options.
     # They are fedale/setting-bundle scoped settings: `fedale_gridview.ui_settings.resolver`
-    # and the built-in RendererUiSetting are defined in
+    # and the built-in settings (BuiltInUiSettings) are defined in
     # FedaleGridviewBundle::loadExtension() only when setting-bundle is installed
     # and enabled, hence the `@?` references to the resolver.
 
@@ -438,13 +438,20 @@ services:
             - { name: kernel.reset, method: reset }
     Fedale\GridviewBundle\UiSettings\GridRegistry: '@fedale_gridview.ui_settings.grid_registry'
 
+    fedale_gridview.ui_settings.form_builder:
+        class: Fedale\GridviewBundle\UiSettings\UiSettingsFormBuilder
+        arguments:
+            - '@form.factory'
+            - '@translator'
+    Fedale\GridviewBundle\UiSettings\UiSettingsFormBuilder: '@fedale_gridview.ui_settings.form_builder'
+
     # The settings modal's turbo-frame endpoint. Routes are declared as
     # attributes; the host app imports them with its own prefix.
     Fedale\GridviewBundle\Controller\UiSettingsController:
         arguments:
             - '@?fedale_gridview.ui_settings.resolver'
             - '@fedale_gridview.ui_settings.grid_registry'
-            - '@form.factory'
+            - '@fedale_gridview.ui_settings.form_builder'
             - '@twig'
             - '@translator'
             - '@router'

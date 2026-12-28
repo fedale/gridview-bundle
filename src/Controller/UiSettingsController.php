@@ -5,13 +5,10 @@ namespace Fedale\GridviewBundle\Controller;
 use Fedale\GridviewBundle\Theme\ThemeRegistry;
 use Fedale\GridviewBundle\UiSettings\GridDescriptor;
 use Fedale\GridviewBundle\UiSettings\GridRegistry;
-use Fedale\GridviewBundle\UiSettings\UiSettingInterface;
+use Fedale\GridviewBundle\UiSettings\UiSettingsFormBuilder;
 use Fedale\GridviewBundle\UiSettings\UiSettingsResolver;
 use Fedale\SettingBundle\Exception\SettingValidationException;
-use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
-use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\FormError;
-use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -48,7 +45,7 @@ final class UiSettingsController
     public function __construct(
         private readonly ?UiSettingsResolver $resolver,
         private readonly GridRegistry $grids,
-        private readonly FormFactoryInterface $formFactory,
+        private readonly UiSettingsFormBuilder $forms,
         private readonly Environment $twig,
         private readonly TranslatorInterface $translator,
         private readonly UrlGeneratorInterface $urlGenerator,
@@ -72,7 +69,14 @@ final class UiSettingsController
         }
 
         $settings = $resolver->settingsFor($grid);
-        $form = $this->buildForm($resolver, $settings, $grid, $scope);
+        $form = $this->forms->build(
+            'gv_ui_settings',
+            $this->urlGenerator->generate('fedale_gridview_ui_settings', ['scope' => $scope]),
+            $settings,
+            $resolver->values($scope),
+            $resolver->inherited($scope, $grid),
+            $grid,
+        );
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid() && $this->save($resolver, $form, $scope, $grid)) {
@@ -114,62 +118,6 @@ final class UiSettingsController
         }
 
         return true;
-    }
-
-    /**
-     * One optional choice field per setting. The empty choice means "inherit",
-     * and the placeholder names the value inherited.
-     *
-     * @param array<string, UiSettingInterface> $settings
-     */
-    private function buildForm(UiSettingsResolver $resolver, array $settings, ?GridDescriptor $grid, string $scope): FormInterface
-    {
-        $builder = $this->formFactory->createNamedBuilder(
-            'gv_ui_settings',
-            FormType::class,
-            $resolver->values($scope),
-            [
-                'action' => $this->urlGenerator->generate('fedale_gridview_ui_settings', ['scope' => $scope]),
-                'translation_domain' => false,
-            ],
-        );
-
-        $inherited = $resolver->inherited($scope, $grid);
-        foreach ($settings as $key => $setting) {
-            $choices = [];
-            foreach ($setting->choicesFor($grid) as $labelKey => $value) {
-                $choices[$this->trans($labelKey)] = $value;
-            }
-
-            $builder->add($key, ChoiceType::class, [
-                'label' => $this->trans($setting->label()),
-                'help' => $setting->help() !== null ? $this->trans($setting->help()) : null,
-                'choices' => $choices,
-                'required' => false,
-                'placeholder' => $this->placeholder($setting, $grid, $inherited),
-                'choice_translation_domain' => false,
-            ]);
-        }
-
-        return $builder->getForm();
-    }
-
-    /**
-     * The "inherit" choice, naming the value the field falls back to when one
-     * applies (from the global scope or the platform defaults), else the code
-     * configuration.
-     *
-     * @param array<string, mixed> $inherited
-     */
-    private function placeholder(UiSettingInterface $setting, ?GridDescriptor $grid, array $inherited): string
-    {
-        $value = $inherited[$setting->key()] ?? null;
-        $label = $value === null ? false : array_search($value, $setting->choicesFor($grid), true);
-        if ($label === false) {
-            return $this->trans('ui_settings.inherit_code');
-        }
-
-        return $this->translator->trans('ui_settings.inherit_value', ['%value%' => $this->trans((string) $label)], self::DOMAIN);
     }
 
     /** @return array<string, string> scope => label, global first */

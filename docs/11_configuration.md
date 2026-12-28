@@ -149,6 +149,11 @@ still wins per-key over both the per-grid and bundle-wide YAML value — see
 | `pageSizeOptions` | `int[]` | `[]` | YAML + `dataConfig()` | Selectable page sizes; renders the footer `{pageSize}` selector when non-empty. Empty = no selector |
 | `maxPageSize` | `int` | `50` | YAML + `dataConfig()` | Safety cap on the requested page size; auto-raised to the largest `pageSizeOptions` value so it never contradicts the selector |
 
+## UI settings
+
+`fedale_gridview.ui_settings` lists the options your end users may change at runtime, `[renderer]` by
+default. It needs fedale/setting-bundle. See [UI settings](18_ui-settings.md#built-in-settings).
+
 ## Detail-view presets
 
 Single-record [DetailViews](09_detail-view.md#detailview-single-record) use their own YAML sections

@@ -47,14 +47,17 @@ abstract class AbstractUiSetting extends AbstractSettingDefinition implements Ui
     }
 
     /**
-     * The global choices are checked by setting-bundle on write and read. A grid
+     * The global choices, where there are any, are checked by setting-bundle on write and read. A grid
      * scope answers null (free input): its choices depend on the grid's options,
      * which the modal form enforces on write and isApplicable() at render time.
      */
     public function choices(?Scope $scope): ?array
     {
         if ($scope === null || $scope->isGlobal()) {
-            return $this->choicesFor(null);
+            $choices = $this->choicesFor(null);
+
+            // No choices is free input, except for an enum, which needs them.
+            return $choices === [] && $this->type() !== SettingType::Enum ? null : $choices;
         }
 
         return null;

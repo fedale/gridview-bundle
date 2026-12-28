@@ -92,7 +92,8 @@ its form control, its export behaviour, its per-context visibility. One declarat
 | Rows from an HTTP API instead of Doctrine | `JsonDataProvider`, or your own `DataProviderInterface` | [14_extending.md](14_extending.md#the-built-in-jsondataprovider) |
 | Rows from DBAL, a domain service or runtime-defined objects | a `GridDataSourceInterface` under `dataConfig.dataSource`: the bundle parses filters, search, sort and page into one `GridQuery` | [14_extending.md](14_extending.md#feeding-a-grid-from-a-custom-data-source) |
 | Live updates when another user writes | Mercure signal + auto-refresh | [13_real-time.md](13_real-time.md) |
-| End users changing grid options at runtime (all grids or one grid) | the UI settings modal, on fedale/setting-bundle; one `AbstractUiSetting` class per option | [18_ui-settings.md](18_ui-settings.md) |
+| End users changing grid options at runtime (all grids or one grid) | the UI settings modal, on fedale/setting-bundle; the built-in ones listed in `fedale_gridview.ui_settings` (page sizes, pagination, filters, toolbar controls, …), one `AbstractUiSetting` class per option of your own | [18_ui-settings.md](18_ui-settings.md#built-in-settings) |
+| Several grids sharing one set of UI settings, a grid that ignores them, or a value of the code that wins over them | `setUiSettingsScope()`, `setPinnedUiSettings()` on the builder | [18_ui-settings.md](18_ui-settings.md#grids-that-share-their-settings-or-have-none) |
 | A grid built at runtime (no controller) as a scope of the UI settings modal | a `GridDescriptorProviderInterface` service | [18_ui-settings.md](18_ui-settings.md#grids-built-at-runtime) |
 | To scaffold a CRUD controller | `php bin/console make:gridview:crud --fluent` | [08_crud.md](08_crud.md#scaffolding-a-controller-with-makegridviewcrud) |
 | An error instead of an option that is silently ignored (unknown key, wrong type, unknown renderer, theme or layout token) | `strict_options` — on by default in dev and test | [11_configuration.md](11_configuration.md#strict-options) |
@@ -299,7 +300,7 @@ For a list too large to inline, give the relation filter an `ajax_url` instead. 
 | [13_real-time.md](13_real-time.md) | Mercure signals and auto-refresh |
 | [14_extending.md](14_extending.md) | Public interfaces, custom columns, custom data providers, row events |
 | [15_full-example.md](15_full-example.md) | A complete controller plus template, and the raw builder API |
-| [18_ui-settings.md](18_ui-settings.md) | The end-user settings modal: enabling it, precedence, adding a setting |
+| [18_ui-settings.md](18_ui-settings.md) | The end-user settings modal: enabling it, precedence, the built-in settings, scopes and pinned values, adding a setting |
 | [19_form-components.md](19_form-components.md) | The form theme outside the grid, required markers, switch, segmented choice, password meter and eye, repeatable rows |
 
 ---
