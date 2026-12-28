@@ -10,12 +10,15 @@ namespace Fedale\GridviewBundle\UiSettings;
 final class GridDescriptor
 {
     /**
-     * @param array<string, mixed> $options the controller's `options` config (display/behavior/integration)
+     * @param array<string, mixed>  $options the controller's `options` config (display/behavior/integration)
+     * @param array<string, string> $hints   setting key => a sentence shown under its field, already
+     *                                       translated: e.g. that a value set in code wins over it
      */
     public function __construct(
         public readonly string $id,
         public readonly ?string $label,
         public readonly array $options,
+        public readonly array $hints = [],
     ) {
     }
 }

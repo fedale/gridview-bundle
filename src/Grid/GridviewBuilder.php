@@ -29,6 +29,12 @@ class GridviewBuilder implements GridviewBuilderInterface
 
     private array $runtimeDataProviderOptions = [];
 
+    /** False until set: the grid's id is its scope. */
+    private string|false|null $uiSettingsScope = false;
+
+    /** @var array<string, mixed> */
+    private array $pinnedUiSettings = [];
+
     public function __construct(
         private GridviewService $gridviewService,
         private GridviewConfigRegistry $configRegistry,
@@ -50,6 +56,8 @@ class GridviewBuilder implements GridviewBuilderInterface
         $this->runtimeOptions = [];
         $this->runtimeAttributes = [];
         $this->runtimeDataProviderOptions = [];
+        $this->uiSettingsScope = false;
+        $this->pinnedUiSettings = [];
     }
 
     public function setId(string $id): static
@@ -101,32 +109,38 @@ class GridviewBuilder implements GridviewBuilderInterface
         return $this;
     }
 
+    /**
+     * The scope the grid's UI settings are read from, when it is not its id:
+     * grids with ids of their own can share one. Null opts the grid out, the
+     * global settings included.
+     */
+    public function setUiSettingsScope(?string $scope): static
+    {
+        $this->uiSettingsScope = $scope;
+
+        return $this;
+    }
+
+    /**
+     * Values of UI settings that win over the ones the users store, for a grid
+     * whose definition is more specific than its scope. They need
+     * fedale/setting-bundle, as every UI setting does.
+     *
+     * @param array<string, mixed> $values setting key => value, e.g. ['page_size' => 100]
+     */
+    public function setPinnedUiSettings(array $values): static
+    {
+        $this->pinnedUiSettings = $values;
+
+        return $this;
+    }
+
     public function renderGridview(): Gridview
     {
         $id = $this->gridview->getId();
 
         $yamlOptions    = $this->configRegistry->resolveOptions($id);
         $yamlAttributes = $this->configRegistry->resolveAttributes($id);
-
-        // The controller's own dataConfig()['pagination'] (defaultPageSize/
-        // pageSizeOptions/maxPageSize) wins per-key over the YAML-resolved
-        // bundle/per-grid defaults — same precedence as display/behavior below.
-        // Guarded on setDataProvider() having actually been called: Gridview
-        // treats a null dataProviderOptions as "no data provider at all" and
-        // skips initialization entirely, a distinction an unconditional push
-        // here would erase.
-        if ($this->runtimeDataProviderOptions !== []) {
-            $paginationDefaults = $this->configRegistry->resolveDataProviderPagination($id);
-            $dataProviderOptions = $this->runtimeDataProviderOptions;
-            $dataProviderOptions['pagination'] = array_replace($paginationDefaults, $dataProviderOptions['pagination'] ?? []);
-            $this->gridview->setDataProviderOptions($dataProviderOptions);
-
-            if (isset($dataProviderOptions['dataSource'])) {
-                $this->useDataSource($id, $dataProviderOptions);
-            } else {
-                $this->useConfiguredDataProvider($id);
-            }
-        }
 
         // Merge group-by-group (display/behavior/integration), not with a single
         // top-level array_replace: the latter would let a runtime override of
@@ -140,11 +154,40 @@ class GridviewBuilder implements GridviewBuilderInterface
                 $merged[$group] = array_replace($yamlOptions[$group] ?? [], $this->runtimeOptions[$group]);
             }
         }
+        // The controller's own dataConfig()['pagination'] (defaultPageSize/
+        // pageSizeOptions/maxPageSize) wins per-key over the YAML-resolved
+        // bundle/per-grid defaults — same precedence as display/behavior above.
+        $merged['pagination'] = array_replace(
+            $this->configRegistry->resolveDataProviderPagination($id),
+            $this->runtimeDataProviderOptions['pagination'] ?? [],
+        );
         // End-user UI settings (global, then per grid) win over code and YAML,
-        // leaf by leaf, and only where the grid can honour them.
-        if ($this->uiSettings !== null && $id !== null) {
-            $merged = $this->uiSettings->apply($id, $merged);
+        // leaf by leaf, and only where the grid can honour them; the pinned ones
+        // win over them in turn.
+        $scope = $this->uiSettingsScope === false ? $id : $this->uiSettingsScope;
+        if ($this->uiSettings !== null && ($scope !== null || $this->pinnedUiSettings !== [])) {
+            $merged = $this->uiSettings->apply($scope, $merged, $this->pinnedUiSettings);
         }
+        // Not an option of the grid: the page sizes belong to its data provider.
+        $pagination = $merged['pagination'];
+        unset($merged['pagination']);
+
+        // Guarded on setDataProvider() having actually been called: Gridview
+        // treats a null dataProviderOptions as "no data provider at all" and
+        // skips initialization entirely, a distinction an unconditional push
+        // here would erase.
+        if ($this->runtimeDataProviderOptions !== []) {
+            $dataProviderOptions = $this->runtimeDataProviderOptions;
+            $dataProviderOptions['pagination'] = $pagination;
+            $this->gridview->setDataProviderOptions($dataProviderOptions);
+
+            if (isset($dataProviderOptions['dataSource'])) {
+                $this->useDataSource($id, $dataProviderOptions);
+            } else {
+                $this->useConfiguredDataProvider($id);
+            }
+        }
+
         // Checked before the merge into the grid: Gridview::setOptions() keeps
         // only the three groups, so a misplaced top-level key would be gone by
         // then, and everything else it would keep without complaint.

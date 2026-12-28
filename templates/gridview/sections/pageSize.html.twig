@@ -6,6 +6,11 @@
 {% if gridview.renderer != 'board' and pagination.pageSizeOptions is not empty %}
     {% set _currentRoute = app.request.attributes.get('_route') %}
     {% set turboAction   = gridview.options.behavior.useTurbo %}
+    {# The size in use is listed even when it is not one of the options (a default
+       of its own): a select without it would show another size as the current one. #}
+    {% set _sizes = pagination.pageSize in pagination.pageSizeOptions
+        ? pagination.pageSizeOptions
+        : pagination.pageSizeOptions|merge([pagination.pageSize])|sort %}
     <div class="gv-page-size"
          data-controller="gridview-page-jump"
          data-gridview-page-jump-turbo-value="{{ turboAction ? 'true' : 'false' }}">
@@ -14,7 +19,7 @@
                 {{ gv_i18n_attr('pagination.pageSize', 'aria-label') }}
                 aria-label="{{ 'pagination.pageSize'|trans({}, 'GridviewBundle') }}"
                 data-action="change->gridview-page-jump#jump">
-            {% for size in pagination.pageSizeOptions %}
+            {% for size in _sizes %}
                 <option value="{{ path(_currentRoute, gridview.urlState.withPageSize(size)) }}"
                         {{ size == pagination.pageSize ? 'selected' : '' }}>{{ size }}</option>
             {% endfor %}

@@ -54,7 +54,21 @@ export default class extends Controller {
         // Re-fetch each grid region from the current URL: the server applies the
         // new settings, Turbo swaps only the matching frame. A `?view=` in the
         // URL is kept on purpose — the switcher's explicit choice still wins.
-        document.querySelectorAll('turbo-frame[id^="gridview-"]').forEach((frame) => {
+        const frames = document.querySelectorAll('turbo-frame[id^="gridview-"]');
+
+        // A grid with `useTurbo` off has no frame: reload the page to redraw it.
+        if (frames.length === 0 && this.gridValue) {
+            window.location.reload();
+            return;
+        }
+
+        frames.forEach((frame) => {
+            // The settings may have just turned `useTurbo` off: the answer then
+            // has no frame to swap, and Turbo would write an error in its place.
+            frame.addEventListener('turbo:frame-missing', (event) => {
+                event.preventDefault();
+                window.location.reload();
+            }, { once: true });
             this._navigate(frame, window.location.href);
         });
     }

@@ -8,9 +8,9 @@ code or YAML:
 - **global** values apply to every grid;
 - **per-grid** values override the global ones for a single grid.
 
-The bundle ships one setting, the **default renderer** (table / cards / list, and the board on the
-grids that have one). New settings
-are one PHP class each (see [Adding a setting](#adding-a-setting)).
+The bundle offers one setting by default, the **default renderer** (table / cards / list, and the
+board on the grids that have one), and ships [more of them](#built-in-settings) that you turn on. New
+settings are one PHP class each (see [Adding a setting](#adding-a-setting)).
 
 ## Precedence
 
@@ -20,7 +20,8 @@ From lowest to highest:
 2. the controller's `viewConfig()`
 3. the global UI setting
 4. the per-grid UI setting
-5. request-time choices, e.g. `?view=` from the view switcher
+5. the values your code [pins](#values-that-win-over-the-users) on the grid
+6. request-time choices, e.g. `?view=` from the view switcher
 
 Only the option the setting targets is replaced (e.g. `display.renderer.default`); the rest
 of the configuration, such as the renderer `map`, is untouched. A stored value a grid cannot
@@ -36,6 +37,42 @@ tenant's grid value → tenant's global value → platform grid value → platfo
 
 A tenant that sets "cards" for all grids therefore sees cards on every grid that supports
 them, even where the platform set a per-grid default.
+
+## Built-in settings
+
+List the ones you want to offer, in the order of the form. The list replaces the default one
+(`[renderer]`), so an upgrade of the bundle never adds a field to your modal:
+
+```yaml
+# config/packages/gridview.yaml
+fedale_gridview:
+    ui_settings: [page_size, page_sizes, renderer, show_export]
+```
+
+| Setting | Values | Option |
+|---|---|---|
+| `page_size` | 1 to 500 | `pagination.defaultPageSize`; raises `maxPageSize` when it's lower |
+| `page_sizes` | up to 10 numbers, as `10, 25, 50` | `pagination.pageSizeOptions` |
+| `pagination_mode` | `numeric`, `infinite` | `behavior.pagination.mode` |
+| `page_select` | yes, no | `behavior.pagination.pageSelect` |
+| `page_select_from` | 2 to 1000 | `behavior.pagination.pageSelectThreshold` |
+| `renderer` | the renderers of the grid's `map` | `display.renderer.default` |
+| `show_thead` | yes, no | `display.showThead` |
+| `responsive` | yes, no | `behavior.responsive` (only columns with a `priority` fold) |
+| `reorder_columns` | yes, no | `behavior.reorderColumns` |
+| `filters_in_header` | yes, no | `behavior.filterControls.inHeader` |
+| `filter_auto_bar` | `auto`, `on`, `off` | `behavior.filterControls.autoBar` (`null`, `true`, `false`) |
+| `filter_inline_clear` | yes, no | `behavior.filterControls.inlineClear` |
+| `filter_clear` | `header`, `input`, `chip`, `none` | `behavior.filterControls.clear`; `chip` adds `{filterChips}` to the header when the layout has none |
+| `filter_choices_from` | 0 to 1000 | `behavior.filterControls.choiceControlsThreshold` |
+| `show_title`, `show_search`, `show_saved_searches`, `show_columns_menu`, `show_export`, `show_summary`, `show_page_size` | yes, no | a token of `display.layout` |
+| `use_turbo` | yes, no | `behavior.useTurbo` |
+| `max_query_length` | 1000 to 8000 | `behavior.maxQueryLength` |
+
+- The `show_*` settings take a token out of the layout, or leave the layout as you wrote it: "yes"
+  doesn't add a token that isn't there. They hide a control, they don't forbid it. A grid without its
+  export menu still answers at the export URL, so keep the access rules on the route.
+- "No" is a value, not the absence of one: a grid set to "no" stays so when the global scope says "yes".
 
 ## Enabling it
 
@@ -106,6 +143,7 @@ The `grid` value preselects the current page's grid; leave it empty for the glob
   "saved" marker arrives, the controller reloads every `turbo-frame[id^="gridview-"]` on the
   page from the current URL. The grids re-render with the new settings without a full page
   reload.
+- When a grid has `useTurbo` off, there is no frame to reload: the page is reloaded instead.
 - Grids are discovered automatically: every `AbstractGridController` service becomes a scope,
   described by `describeGrid()` from its `viewConfig()` alone. Grids built without a controller
   are declared by a provider, see [Grids built at runtime](#grids-built-at-runtime).
@@ -156,7 +194,65 @@ language): the registry is tagged `kernel.reset`, so a long-running worker (Fran
 mode) asks the providers again on the next request instead of listing the previous one's grids.
 When two grids share an id they share one scope, and a controller's grid wins over a provider's.
 
+## Grids that share their settings, or have none
+
+A grid reads the settings of its own id. When several grids stand for the same thing (the views of
+one record type, for example), give them one scope:
+
+```php
+$builder
+    ->setId('record_pet__archive')
+    ->setUiSettingsScope('record_pet');   // reads what is saved for "record_pet"
+```
+
+Describe that scope once to the modal, with a `GridDescriptor` whose id is `record_pet`.
+
+A null scope opts the grid out, the global settings included. It suits a page such as a log, whose
+layout isn't up to the users:
+
+```php
+$builder->setId('audit_log')->setUiSettingsScope(null);
+```
+
+## Values that win over the users'
+
+The settings win over the options your code passes. When a grid is more specific than its scope, and
+its own value must stay, pin it by setting key:
+
+```php
+$builder->setPinnedUiSettings(['page_size' => 100]);
+```
+
+- A pinned value follows the rules of a stored one: a value the grid can't honour gives way to it.
+- A key that isn't a declared setting throws an `InvalidArgumentException`.
+- Pins need setting-bundle, as every UI setting does. If your app may run without it, pass the value
+  in the options too.
+
+The user who changes a pinned option in the modal sees no effect. Tell them why with a hint, shown
+under the field:
+
+```php
+new GridDescriptor('record_pet', 'Pets', $options, hints: [
+    'page_size' => 'The view "All pets" sets its own.',   // already translated
+]);
+```
+
 ## Adding a setting
+
+For an option that takes one value as it is, extend `BoolUiSetting`, `IntUiSetting` or
+`ChoiceUiSetting`. Their label is the `ui_settings.<key>.label` translation key:
+
+```php
+use Fedale\GridviewBundle\UiSettings\IntUiSetting;
+
+final class PageJumpUiSetting extends IntUiSetting
+{
+    public function __construct()
+    {
+        parent::__construct('page_jump_from', 'behavior.pagination.pageSelectThreshold', min: 2, max: 50);
+    }
+}
+```
 
 Extend `AbstractUiSetting` (or implement `UiSettingInterface`). It is a setting-bundle
 scoped setting, so setting-bundle's autoconfiguration registers it, and the field appears in
@@ -188,14 +284,22 @@ final class EmptyTextUiSetting extends AbstractUiSetting
 | `choicesFor($grid)` | `label key => value`, narrowed per grid when needed |
 | `isApplicable($value, $options)` | render-time guard against values a grid can't honour; `$options` is the grid's resolved options, or null outside a grid |
 
+When one option isn't enough, implement `UiSettingApplierInterface` too: its
+`apply(array $options, mixed $value): array` replaces the write at `optionPath()`. Besides the three
+groups of options it receives `pagination`, the page sizes of the data provider.
+
 `AbstractUiSetting` also answers setting-bundle's own questions from these: `namespace()`
 is `gridview.ui`, `type()` is an enum, `supportsScope()` follows `supportsGlobal()`, and the
 global choices are validated on save. Override `constraints()` to add Symfony Validator
 constraints.
 
-The modal renders every setting as an optional choice field. The empty choice means
-"inherit", and it names the value inherited: from the global scope or the platform defaults,
-else the code configuration.
+The modal renders every setting as an optional field: a select when `choicesFor()` returns choices,
+else a number or a text input, after the setting's `type()`. An empty field means "inherit", and it
+names the value inherited: from the global scope or the platform defaults, else the code
+configuration.
+
+`UiSettingsFormBuilder` builds that form. It's a service, so a settings page of your own can use it
+with the values and the inherited values `UiSettingsResolver` gives.
 
 ---
 

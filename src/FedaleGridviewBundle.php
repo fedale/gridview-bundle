@@ -9,7 +9,7 @@ use Fedale\GridviewBundle\Contract\GridDescriptorProviderInterface;
 use Fedale\GridviewBundle\Contract\PaginatorStrategyInterface;
 use Fedale\GridviewBundle\Controller\AbstractGridController;
 use Fedale\GridviewBundle\Export\ExporterInterface;
-use Fedale\GridviewBundle\UiSettings\RendererUiSetting;
+use Fedale\GridviewBundle\UiSettings\BuiltInUiSettings;
 use Fedale\GridviewBundle\UiSettings\UiSettingsResolver;
 use Fedale\SettingBundle\FedaleSettingBundle;
 use Fedale\SettingBundle\Scoped\ScopedSettingsResolver;
@@ -120,8 +120,13 @@ class FedaleGridviewBundle extends AbstractBundle
                 ]);
             $containerBuilder->setAlias(UiSettingsResolver::class, 'fedale_gridview.ui_settings.resolver');
 
-            $containerBuilder->register('fedale_gridview.ui_settings.renderer', RendererUiSetting::class)
-                ->addTag('fedale_setting.definition');
+            $settings = BuiltInUiSettings::all();
+            foreach (array_unique($config['ui_settings']) as $key) {
+                [$class, $arguments] = $settings[$key];
+                $containerBuilder->register('fedale_gridview.ui_settings.' . $key, $class)
+                    ->setArguments($arguments)
+                    ->addTag('fedale_setting.definition');
+            }
         }
 
         // Strict options: every grid's options are validated before the merge
@@ -175,6 +180,14 @@ class FedaleGridviewBundle extends AbstractBundle
             // types and unknown themes/renderers/paginators/layout tokens.
             // null follows kernel.debug (on in dev and test, off in prod).
             ->booleanNode('strict_options')->defaultNull()->end()
+            // The bundle's own UI settings the host offers to its users, in the
+            // order of the form. A list replaces the default, so it names the
+            // renderer too when that one is wanted.
+            ->arrayNode('ui_settings')
+            ->info('Built-in options the users may set from the UI settings (needs fedale/setting-bundle).')
+            ->enumPrototype()->values(array_keys(BuiltInUiSettings::all()))->end()
+            ->defaultValue(BuiltInUiSettings::DEFAULTS)
+            ->end()
             // Host-declared custom themes: map class keys (e.g. 'btn.primary')
             // to concrete CSS classes. `extends` starts from a built-in theme
             // and overrides only some keys; omitted keys fall back to default.

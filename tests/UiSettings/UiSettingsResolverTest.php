@@ -2,22 +2,20 @@
 
 namespace Fedale\GridviewBundle\Tests\UiSettings;
 
+use Fedale\GridviewBundle\Tests\Support\CreatesUiSettingsResolver;
+use Fedale\GridviewBundle\Tests\Support\InMemoryScopedStore;
 use Fedale\GridviewBundle\UiSettings\GridDescriptor;
 use Fedale\GridviewBundle\UiSettings\RendererUiSetting;
 use Fedale\GridviewBundle\UiSettings\UiSettingsResolver;
-use Fedale\SettingBundle\Contract\TenantProviderInterface;
 use Fedale\SettingBundle\Exception\SettingValidationException;
 use Fedale\SettingBundle\Scoped\Scope;
-use Fedale\SettingBundle\Scoped\ScopeChain;
-use Fedale\SettingBundle\Scoped\ScopedSettingsResolver;
-use Fedale\SettingBundle\Scoped\ScopedSettingsWriter;
-use Fedale\SettingBundle\Scoped\SettingDefinitionRegistry;
 use Fedale\SettingBundle\Scoped\Store\NullScopedStore;
-use Fedale\SettingBundle\Scoped\Store\ScopedStoreInterface;
 use PHPUnit\Framework\TestCase;
 
 class UiSettingsResolverTest extends TestCase
 {
+    use CreatesUiSettingsResolver;
+
     private const OPTIONS = [
         'display' => [
             'renderer' => ['default' => 'table', 'map' => ['table' => [], 'card' => ['min' => '18rem'], 'list' => []]],
@@ -173,61 +171,5 @@ class UiSettingsResolverTest extends TestCase
         self::assertArrayHasKey('renderer', $resolver->settingsFor(null));
         self::assertArrayHasKey('renderer', $resolver->settingsFor(new GridDescriptor('post', null, self::OPTIONS)));
         self::assertSame([], $resolver->settingsFor(new GridDescriptor('user', null, [])));
-    }
-
-    /**
-     * @param array<int, array<string, array<string, string>>> $bags tenant => scope => key => stored value
-     */
-    private function resolver(array $bags, int $tenantId = 0, ?ScopedStoreInterface $store = null): UiSettingsResolver
-    {
-        $store ??= new InMemoryScopedStore($bags);
-        $definitions = new SettingDefinitionRegistry([new RendererUiSetting()]);
-        $tenant = new class($tenantId) implements TenantProviderInterface {
-            public function __construct(private readonly int $tenantId)
-            {
-            }
-
-            public function getCurrentTenantId(): int
-            {
-                return $this->tenantId;
-            }
-        };
-        $core = new ScopedSettingsResolver($definitions, $store, $tenant);
-
-        return new UiSettingsResolver($core, new ScopedSettingsWriter($definitions, $store, $tenant, $core), $definitions);
-    }
-}
-
-/**
- * Scoped store of a single namespace, in memory.
- */
-final class InMemoryScopedStore implements ScopedStoreInterface
-{
-    /** @param array<int, array<string, array<string, string>>> $bags tenant => scope => key => stored value */
-    public function __construct(public array $bags)
-    {
-    }
-
-    public function load(string $namespace, ScopeChain $chain, array $tenantIds): array
-    {
-        $result = [];
-        foreach ($tenantIds as $tenantId) {
-            foreach ($chain->scopes as $scope) {
-                $result[$tenantId][(string) $scope] = $this->bags[$tenantId][(string) $scope] ?? [];
-            }
-        }
-
-        return $result;
-    }
-
-    public function save(string $namespace, Scope $scope, int $tenantId, array $values): void
-    {
-        foreach ($values as $key => $value) {
-            if ($value === null) {
-                unset($this->bags[$tenantId][(string) $scope][$key]);
-            } else {
-                $this->bags[$tenantId][(string) $scope][$key] = $value;
-            }
-        }
     }
 }
