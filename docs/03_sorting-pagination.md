@@ -109,7 +109,8 @@ $dataProvider = [
 `pageSizeOptions` is an optional array of ints sitting next to `defaultPageSize` and
 `maxPageSize`. When set, the footer renders a page-size `<select>` offering exactly those
 values; only the listed sizes are honoured (a request for any other size falls back to
-`defaultPageSize`). Omit the key to hide the selector entirely. `maxPageSize` (default 50)
+`defaultPageSize`). Omit the key to hide the selector entirely. On a narrow screen the footer wraps
+rather than squeeze the selector. `maxPageSize` (default 50)
 never sits below the largest `pageSizeOptions` value — it's a safety cap on hand-crafted
 query strings, not meant to silently override a size you explicitly offer in the selector.
 

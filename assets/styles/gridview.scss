@@ -573,13 +573,24 @@
 
     .gv-page-size {
         flex: 0 0 20%;
+        // Never narrower than its contents: 20% of a phone's width is less than the
+        // label and the select need, and the select gave way until its number was gone.
+        // The row wraps instead.
+        min-width: max-content;
         // Pushed to the far right regardless of what precedes it — the
         // pagination-nav/infinite block already fills the gap when present,
         // but on a single page (no pagination markup at all) nothing else
         // grows to close that gap.
         margin-left: auto;
         display: flex;
+        align-items: center;
         justify-content: flex-end;
+        gap: .5rem;
+    }
+
+    .gv-page-size-select {
+        flex: none;
+        width: auto;
     }
 }
 
