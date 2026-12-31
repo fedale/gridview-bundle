@@ -7,6 +7,7 @@ use Symfony\Component\Form\ChoiceList\View\ChoiceGroupView;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
+use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class FilterRelationType extends AbstractType
@@ -20,12 +21,21 @@ class FilterRelationType extends AbstractType
             'searchable'   => false,
             'option_label' => 'name',
             'option_value' => 'id',
+            // The browser loads the options: the values submitted are the only ones known here.
+            'choice_loader' => static fn(Options $options) => self::isRemote($options) ? new SubmittedChoiceLoader() : null,
+            // Without a label until the browser has the options; a value is often a bare id.
+            'choice_label' => static fn(Options $options) => self::isRemote($options) ? static fn() => '' : null,
         ]);
 
         $resolver->setAllowedTypes('ajax_url', ['null', 'string']);
         $resolver->setAllowedTypes('searchable', ['bool']);
         $resolver->setAllowedTypes('option_label', 'string');
         $resolver->setAllowedTypes('option_value', 'string');
+    }
+
+    private static function isRemote(Options $options): bool
+    {
+        return (bool) $options['ajax_url'] && !$options['choices'];
     }
 
     public function buildView(FormView $view, FormInterface $form, array $options): void

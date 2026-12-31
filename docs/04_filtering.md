@@ -483,6 +483,11 @@ RelationColumn::new('locations')->filterRelation(
 | `option_value` | `string` | `'id'` | JSON key used as option value (AJAX mode) |
 | `controls_threshold` | `int` | *(grid `behavior.filterControls.choiceControlsThreshold`, 20)* | Hide the search box and the select/deselect/invert toolbar when the column has fewer than this many options. Per-column override of the grid-level default. AJAX lists always keep their controls. |
 
+In AJAX mode the server does not know the options, so it accepts any value submitted and renders it
+selected; the browser gives it its label once the list is loaded. A chosen value that the URL does not
+return (a list cut short, a record deleted since) stays in the filter, shown by its value, so that it can
+be removed. Pass `choices` as well, or a `choice_loader`, to accept only the values you know.
+
 The grid-level default lives in `options.behavior.filterControls.choiceControlsThreshold`
 (default `20`), alongside the other filter-UI knobs:
 
