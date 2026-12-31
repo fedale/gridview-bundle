@@ -119,6 +119,16 @@ export default class extends Controller {
                 if (currentValues.includes(opt.value)) opt.selected = true;
                 select.appendChild(opt);
             });
+            // The list may be cut short, or not hold the record any more: a
+            // value the grid is filtered on stays, to be seen and removed.
+            const known = new Set([...select.options].map(o => o.value));
+            currentValues.filter(value => value && !known.has(value)).forEach(value => {
+                const opt       = document.createElement('option');
+                opt.value       = value;
+                opt.textContent = value;
+                opt.selected    = true;
+                select.appendChild(opt);
+            });
         } catch (e) {
             console.error('[gridview-relation-filter] failed to load options:', e);
         }
