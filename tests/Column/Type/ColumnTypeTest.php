@@ -190,6 +190,11 @@ class ColumnTypeTest extends TestCase
         $it = (string) $this->pipeline($type, ['x' => 1234.56], ['decimals' => 2]);
         $this->assertStringContainsString('1.234,56', $it);
 
+        foreach (['fr_FR' => "1\u{202F}234,56", 'es_ES' => '1.234,56', 'de_DE' => '1.234,56'] as $locale => $expected) {
+            \Locale::setDefault($locale);
+            $this->assertStringContainsString($expected, (string) $this->pipeline($type, ['x' => 1234.56], ['decimals' => 2]));
+        }
+
         // Unknown locale degrades to the en-style pair, not it-IT.
         \Locale::setDefault('ja_JP');
         $ja = (string) $this->pipeline($type, ['x' => 1234.56], ['decimals' => 2]);

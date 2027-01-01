@@ -925,7 +925,7 @@ protected function viewConfig(): array
 ```
 
 `restriction: true` shows a **default, translated** message
-(`grid.restriction`, localized in it/en). Pass a **string** to override it with
+(`grid.restriction`, in the language of the page). Pass a **string** to override it with
 your own text:
 
 ```php

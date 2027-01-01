@@ -1,0 +1,1 @@
+"Enter up to {{ count }} numbers between 1 and {{ max }}, separated by commas.": 'Saisissez au plus {{ count }} nombres entre 1 et {{ max }}, séparés par des virgules.'

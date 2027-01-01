@@ -10,8 +10,8 @@ use Fedale\GridviewBundle\Contract\ColumnInterface;
  * `\Locale::getDefault()`, i.e. the host's current request locale) via
  * `\NumberFormatter` when `ext-intl` is available. Explicitly setting
  * `decimalSep` and/or `thousandsSep` bypasses locale entirely (manual mode);
- * without `ext-intl`, formatting degrades to a small `it`/`en` separator
- * table. Options: `decimals`, `decimalSep`, `thousandsSep`, `locale`.
+ * without `ext-intl`, formatting degrades to a small table of separators
+ * (`en`, `it`, `fr`, `es`, `de`). Options: `decimals`, `decimalSep`, `thousandsSep`, `locale`.
  */
 class NumberType extends AbstractColumnType implements NumericTypeInterface
 {
@@ -19,6 +19,10 @@ class NumberType extends AbstractColumnType implements NumericTypeInterface
     private const NO_INTL_SEPARATORS = [
         'it' => [',', '.'],
         'en' => ['.', ','],
+        // U+202F, the narrow no-break space intl writes too.
+        'fr' => [',', "\u{202F}"],
+        'es' => [',', '.'],
+        'de' => [',', '.'],
     ];
 
     public function getName(): string
